@@ -38,7 +38,7 @@ env:
   OSS_BUCKET: qtcloud-agent-studio
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
   CDN_DOMAIN: studio.agent.cloud.quanttide.com
-  PROVIDER_BASE_URL: ${{ vars.PROVIDER_BASE_URL || 'https://qtcloudret-prod-lsqtuthybh.cn-hangzhou.fcapp.run' }}
+  PROVIDER_BASE_URL: ${{ vars.PROVIDER_BASE_URL || 'https://qtcloudent-prod-eqpkspvloh.cn-hangzhou.fcapp.run' }}
   AUTH_BASE_URL: ${{ vars.AUTH_BASE_URL || 'https://qtclouduth-prod-gnuguyxinh.cn-hangzhou.fcapp.run' }}
 
 jobs:
