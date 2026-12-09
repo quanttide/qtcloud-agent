@@ -20,7 +20,9 @@ import (
 //
 // 凭证从环境变量读取（与 CI 一致）：
 //
-//	ALIYUN_OSS_BUCKET / ALIYUN_OSS_ENDPOINT / ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET
+//	ALIYUN_OSS_BUCKET / ALIYUN_OSS_ENDPOINT
+//	凭证链：本地/CI 用 ALIYUN_ACCESS_KEY_ID/SECRET；FC 上由角色注入
+//	ALIBABA_CLOUD_ACCESS_KEY_ID/SECRET（另带 STS token）
 type OSSStore struct {
 	bucket *oss.Bucket
 }
@@ -41,14 +43,42 @@ func NewOSSStore(bucketName, endpoint, accessKeyID, accessKeySecret string) (*OS
 	return &OSSStore{bucket: bucket}, nil
 }
 
-// NewOSSStoreFromEnv 从环境变量创建 OSS 存储
+// firstEnv 返回第一个非空环境变量值
+func firstEnv(keys ...string) string {
+	for _, k := range keys {
+		if v := os.Getenv(k); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// NewOSSStoreFromEnv 从环境变量创建 OSS 存储。
+//
+// 凭证链：本地/CI 读 ALIYUN_ACCESS_KEY_ID/SECRET；FC 上由角色注入
+// ALIBABA_CLOUD_ACCESS_KEY_ID/SECRET（另带 STS token，经 oss.SecurityToken 透传）。
+// 凭证缺失即报错——宁可起不来，也不要带病上线后每条读写都 403。
 func NewOSSStoreFromEnv() (*OSSStore, error) {
-	return NewOSSStore(
-		os.Getenv("ALIYUN_OSS_BUCKET"),
-		os.Getenv("ALIYUN_OSS_ENDPOINT"),
-		os.Getenv("ALIYUN_ACCESS_KEY_ID"),
-		os.Getenv("ALIYUN_ACCESS_KEY_SECRET"),
-	)
+	bucketName := os.Getenv("ALIYUN_OSS_BUCKET")
+	endpoint := os.Getenv("ALIYUN_OSS_ENDPOINT")
+	accessKeyID := firstEnv("ALIYUN_ACCESS_KEY_ID", "ALIBABA_CLOUD_ACCESS_KEY_ID")
+	accessKeySecret := firstEnv("ALIYUN_ACCESS_KEY_SECRET", "ALIBABA_CLOUD_ACCESS_KEY_SECRET")
+	if bucketName == "" || endpoint == "" || accessKeyID == "" || accessKeySecret == "" {
+		return nil, errors.New("OSS 配置缺失（ALIYUN_OSS_BUCKET/ALIYUN_OSS_ENDPOINT；凭证本地 ALIYUN_ACCESS_KEY_*，FC 角色注入 ALIBABA_CLOUD_*）")
+	}
+	opts := []oss.ClientOption{}
+	if tok := firstEnv("ALIBABA_CLOUD_SECURITY_TOKEN", "ALIBABA_CLOUD_SESSION_TOKEN"); tok != "" {
+		opts = append(opts, oss.SecurityToken(tok))
+	}
+	client, err := oss.New(endpoint, accessKeyID, accessKeySecret, opts...)
+	if err != nil {
+		return nil, err
+	}
+	bucket, err := client.Bucket(bucketName)
+	if err != nil {
+		return nil, err
+	}
+	return &OSSStore{bucket: bucket}, nil
 }
 
 func (s *OSSStore) ReadFile(p string) ([]byte, error) {
