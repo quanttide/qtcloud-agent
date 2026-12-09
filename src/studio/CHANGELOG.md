@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.1] - 2026-12-09
+
+### Fixed
+
+- 注入的 provider 地址改指 qtcloud-agent 新函数（`qtcloudent-prod-…`，仓库级变量 `PROVIDER_BASE_URL` + 回退值双落）——原回退值是模板带入的 qtcloud-secret 机密云地址（`qtcloudret-prod-…`），线上数据调用一直 401；版本三处同笔，pubspec 从 flutter 默认 `1.0.0+1` 对齐到 `0.1.1`
+
 ## [0.1.0] - 2026-08-21
 
 ### Added
