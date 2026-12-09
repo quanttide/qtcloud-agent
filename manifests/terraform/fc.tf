@@ -13,8 +13,8 @@ resource "alicloud_ram_role" "fc" {
       Action    = "sts:AssumeRole"
       Effect    = "Allow"
       Principal = { Service = ["fc.aliyuncs.com"] }
-      Version   = "1"
     }]
+    Version = "1"
   })
   description = "Function Compute 默认角色（qtcloud-agent provider）"
 }
