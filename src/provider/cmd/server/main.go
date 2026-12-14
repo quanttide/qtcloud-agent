@@ -57,7 +57,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/agents", agentH.ListAll)
 	mux.HandleFunc("GET /api/sessions", sessionH.ListAll)
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
