@@ -19,7 +19,7 @@ class AgentRepository {
     return switch (name) {
       'zed' => '$home/.config/zed',
       'opencode' => '$home/.config/opencode',
-      'hermes' => '$home/.config/hermes',
+      'hermes' => '$home/.hermes',
       _ => null,
     };
   }

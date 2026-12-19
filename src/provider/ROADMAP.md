@@ -14,7 +14,7 @@ qtcloud-agent provider（`src/provider/`，Go）。当前版本 `0.1.1`：只读
 | 组织维度 | 请求按 `X-Qtcloud-Tenant` 解析组织；单组织可省、多组织缺头回 `400 tenant_required`、跨组织回 `403`；清单只含当前组织 |
 | 身份校验 | 用户凭据本地验签身份云 RS256 JWT，沿用 owner / admin / member 角色；服务间调用用 `X-Qtcloud-Agent-Token`；未配置令牌回 `503 service_unavailable`，令牌不符回 `401 unauthorized` |
 | 桶内投影 | 组织档案镜像到自有桶：`<tenant>/agents/<agent>/…`、`<tenant>/skills/<skill>/…`、`<tenant>/loops/…`、`<tenant>/prompts/…`；桶根 `metadata.json` 记组织与结构，只描述结构，不做鉴权 |
-| 技能清单 | `GET /skills` 列当前组织登记的技能：名称、说明、来源与版本钉；正文默认不返回 |
+| 技能清单 | `GET /skills` 列当前组织登记的技能（正本在语境仓 `data/context/profile/skills`，同步时投影到桶 `skills/`）：名称、说明、来源与版本钉；正文默认不返回 |
 | 对照结果 | 保留 `GET /agents` 的差异语义，只报文件状态与结构差异，不回传配置正文；无本机映射的 harness 单列「无法比较」 |
 | 会话清单 | `GET /sessions` 保留现状：已实现，只改路径，不改变返回形状 |
 | 健康检查 | `GET /healthz` 保留 |

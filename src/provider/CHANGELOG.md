@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### 修复
+
+- `hermes` 的本机配置目录改为 `~/.hermes`（原 `~/.config/hermes` 与 CLI `agent_local_dir` 及本机实际布局不一致，对照恒为缺失）
+
+### 变更
+
+- 技能目录口径归一：正本在语境仓 `data/context/profile/skills`，档案仓 `default/skills` 只留指路；provider 的 `/skills` 读同步后的桶内投影
+
 ## [0.1.1] - 2026-12-14
 
 ### 变更

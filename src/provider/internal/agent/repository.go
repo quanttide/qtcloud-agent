@@ -60,7 +60,7 @@ func agentLocalDir(name string) string {
 	case "opencode":
 		return filepath.Join(home, ".config/opencode")
 	case "hermes":
-		return filepath.Join(home, ".config/hermes")
+		return filepath.Join(home, ".hermes")
 	}
 	return ""
 }

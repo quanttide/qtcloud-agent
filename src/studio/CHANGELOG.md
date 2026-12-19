@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Fixed
+
+- hermes 本机配置目录改用 `~/.hermes`（原 `~/.config/hermes` 与 CLI 及本机实际布局不一致，对照恒为缺失）
+
 ## [0.1.1] - 2026-12-09
 
 ### Fixed
