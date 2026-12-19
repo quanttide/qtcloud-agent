@@ -2,12 +2,20 @@
 
 ## [Unreleased]
 
+### Added
+
+- `GET /skills`：按租户列技能名称与说明（读 `SKILL.md` frontmatter）
+- 服务令牌与身份云 RS256 JWT 鉴权，租户由 `X-Qtcloud-Tenant` 解析
+- `src/provider/README.md`：接口、鉴权、配置与存储布局
+
 ### 修复
 
 - `hermes` 的本机配置目录改为 `~/.hermes`（原 `~/.config/hermes` 与 CLI `agent_local_dir` 及本机实际布局不一致，对照恒为缺失）
 
 ### 变更
 
+- 路径去掉 `/api` 前缀：`/api/agents` → `/agents`，`/api/sessions` → `/sessions`
+- 智能体与技能按租户取用：`<tenant>/agents/…`、`<tenant>/skills/…`；注册中心根改为 `QTCLOUD_AGENT_ROOT`（默认 `data/profile`）
 - 配置对照按 `comparison/SPEC.md` 收紧：说明文档与其他资产不再计入差异（`skip`），解析失败判 `unknown` 并带原因，YAML 按结构比较，JSONC 识别感知字符串与转义，问题数改为按文件计，响应新增 `diffPaths` 与 `reason`
 - 新增 `comparison/` 规范与跨语言夹具，provider 测试直接读取夹具
 - 依赖新增 `gopkg.in/yaml.v3` v3.0.1，改用 `yaml.Node` 读取原始标量，不用库的类型推断

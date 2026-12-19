@@ -39,12 +39,17 @@ type Status struct {
 
 // Repository 注册中心数据访问
 type Repository struct {
-	st store.Store
+	st     store.Store
+	tenant string
 }
 
-// NewRepository 创建仓库（st 为数据源——LocalStore 指向注册中心目录，如 data/profile/default/agents）
-func NewRepository(st store.Store) *Repository {
-	return &Repository{st: st}
+// NewRepository 创建仓库；st 的根是租户目录的父级（如 data/profile），读取 <tenant>/agents
+func NewRepository(st store.Store, tenant string) *Repository {
+	return &Repository{st: st, tenant: tenant}
+}
+
+func (r *Repository) agentsPrefix() string {
+	return r.tenant + "/agents"
 }
 
 // agentLocalDir 已知 Agent 本地配置目录映射（对齐 CLI agent_local_dir）
@@ -71,7 +76,7 @@ func skippedByExtension(name string) bool {
 
 // ListAll 读取注册中心下所有 Agent 的状态
 func (r *Repository) ListAll() ([]Status, error) {
-	entries, err := r.st.ListDir("agents")
+	entries, err := r.st.ListDir(r.agentsPrefix())
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +100,7 @@ func (r *Repository) loadAgent(name string) (Status, error) {
 	localDir := agentLocalDir(name)
 	localExists := localDir != "" && isDir(localDir)
 
-	entries, err := r.st.ListDir("agents/" + name)
+	entries, err := r.st.ListDir(r.agentsPrefix() + "/" + name)
 	if err != nil {
 		return Status{}, err
 	}
@@ -141,7 +146,7 @@ func (r *Repository) compareFile(agentName, fname, localDir string, localEntries
 	if skippedByExtension(fname) {
 		return CompareResult{Status: StatusSkip}
 	}
-	regData, err := r.st.ReadFile("agents/" + agentName + "/" + fname)
+	regData, err := r.st.ReadFile(r.agentsPrefix() + "/" + agentName + "/" + fname)
 	if err != nil {
 		return CompareResult{Status: StatusUnknown, Reason: "读取注册中心失败：" + err.Error()}
 	}

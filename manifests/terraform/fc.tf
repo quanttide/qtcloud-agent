@@ -1,6 +1,7 @@
 # ============================================================
 # provider（量潮智能体云服务端：注册中心 + 会话 API）—— 阿里云 FC 3.0 容器部署
-# 数据落 OSS 桶（QTCLOUD_AGENT_STORE=oss，对象前缀 agents/ sessions/ storages/）；
+# 数据落 OSS 桶（QTCLOUD_AGENT_STORE=oss，对象前缀 <tenant>/agents/、<tenant>/skills/、sessions/）；
+# v0.1.2 起对外接口需要服务令牌或身份云 JWT；未配置 QTCLOUD_AGENT_TOKEN 时请求回 503。
 # 凭证由 FC 角色注入（ALIBABA_CLOUD_*，含 STS token，见 store/oss.go 凭证链），
 # 代码与配置不落任何密钥。
 # ============================================================

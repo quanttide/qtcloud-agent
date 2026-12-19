@@ -10,7 +10,7 @@ import (
 func setupRegistry(t *testing.T, home string) string {
 	t.Helper()
 	registry := filepath.Join(home, "data", "profile")
-	agentDir := filepath.Join(registry, "agents", "zed")
+	agentDir := filepath.Join(registry, "default", "agents", "zed")
 	if err := os.MkdirAll(agentDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestListAll_OkAndMissing(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(store.NewLocalStore(registry))
+	repo := NewRepository(store.NewLocalStore(registry), "default")
 	// 指向临时 HOME
 	t.Setenv("HOME", home)
 
@@ -92,12 +92,12 @@ func TestListAll_DiffAndMissing(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 额外注册文件（本地缺失 → missing）
-	agentDir := filepath.Join(registry, "agents", "zed")
+	agentDir := filepath.Join(registry, "default", "agents", "zed")
 	if err := os.WriteFile(filepath.Join(agentDir, "keybindings.json"), []byte(`{"copy":"ctrl+c"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(store.NewLocalStore(registry))
+	repo := NewRepository(store.NewLocalStore(registry), "default")
 	t.Setenv("HOME", home)
 
 	agents, err := repo.ListAll()
@@ -121,7 +121,7 @@ func TestListAll_DiffAndMissing(t *testing.T) {
 }
 
 func TestListAll_EmptyRegistry(t *testing.T) {
-	repo := NewRepository(store.NewLocalStore(t.TempDir() + "/nonexistent"))
+	repo := NewRepository(store.NewLocalStore(t.TempDir()+"/nonexistent"), "default")
 	agents, err := repo.ListAll()
 	if err != nil {
 		t.Fatalf("ListAll: %v", err)
