@@ -28,7 +28,17 @@ func main() {
 	if err != nil {
 		log.Fatalf("身份云校验器初始化失败：%v", err)
 	}
-	authn := auth.New(cfg.ServiceToken, verifier, auth.NewTenants(st), cfg.DefaultTenant)
+	authn := auth.New(auth.Config{
+		LegacyToken:     cfg.ServiceToken,
+		Verifier:        verifier,
+		Tenants:         auth.NewTenants(st),
+		DefaultTenant:   cfg.DefaultTenant,
+		ServiceIssuer:   cfg.AuthServiceIssuer,
+		ServiceAudience: cfg.AuthServiceAudience,
+		ServiceScope:    cfg.AuthServiceScope,
+		UserIssuer:      cfg.AuthIssuer,
+		UserAudience:    cfg.AuthAudience,
+	})
 	if cfg.ServiceToken == "" && verifier == nil {
 		log.Printf("警告：未配置服务令牌与身份云公钥，所有请求将回 503")
 	}
@@ -76,10 +86,13 @@ func openStores(cfg config.Config) (store.Store, store.Store, error) {
 }
 
 func newVerifier(cfg config.Config) (*auth.Verifier, error) {
+	if cfg.AuthPublicKeyPEM != "" {
+		return auth.NewVerifierFromPEM(cfg.AuthPublicKeyPEM, "", "")
+	}
 	if cfg.AuthPublicKeyPath == "" {
 		return nil, nil
 	}
-	return auth.NewVerifier(cfg.AuthPublicKeyPath, cfg.AuthIssuer, cfg.AuthAudience)
+	return auth.NewVerifier(cfg.AuthPublicKeyPath, "", "")
 }
 
 func guard(a *auth.Authenticator, next func(http.ResponseWriter, *http.Request, *auth.Principal)) http.HandlerFunc {

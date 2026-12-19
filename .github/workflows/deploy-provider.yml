@@ -26,6 +26,7 @@ concurrency:
 env:
   TF_VAR_region: cn-hangzhou
   TF_VAR_environment: prod
+  TF_VAR_auth_public_key_pem: ${{ secrets.QTCLOUD_AUTH_PUBLIC_KEY }}
   TF_STATE_BUCKET: quanttide-terraform-state
   ACR_NAMESPACE: quanttide
 

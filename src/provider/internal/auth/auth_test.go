@@ -19,7 +19,7 @@ import (
 )
 
 func TestServiceToken(t *testing.T) {
-	a := New("secret-token", nil, nil, "default")
+	a := New(Config{LegacyToken: "secret-token", DefaultTenant: "default"})
 
 	r := httptest.NewRequest(http.MethodGet, "/agents", nil)
 	r.Header.Set("X-Qtcloud-Agent-Token", "secret-token")
@@ -46,7 +46,7 @@ func TestServiceToken(t *testing.T) {
 		t.Errorf("非法租户名 status = %d, 期望 400", status)
 	}
 
-	if _, status, _, _ := New("", nil, nil, "default").Authenticate(httptest.NewRequest(http.MethodGet, "/agents", nil)); status != http.StatusServiceUnavailable {
+	if _, status, _, _ := New(Config{DefaultTenant: "default"}).Authenticate(httptest.NewRequest(http.MethodGet, "/agents", nil)); status != http.StatusServiceUnavailable {
 		t.Errorf("未配置鉴权 status = %d, 期望 503", status)
 	}
 }
@@ -106,4 +106,62 @@ func TestJWT(t *testing.T) {
 	if _, err := v.Verify("not-a-jwt"); err == nil {
 		t.Error("非法格式应被拒绝")
 	}
+}
+
+func TestServiceJWT(t *testing.T) {
+	priv, path := testKey(t)
+	v, err := NewVerifier(path, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(Config{Verifier: v, DefaultTenant: "default"})
+
+	claims := map[string]any{
+		"iss":   DefaultServiceIssuer,
+		"sub":   "qtcloud-provider",
+		"aud":   DefaultServiceAudience,
+		"scope": ScopeProvider,
+		"exp":   time.Now().Add(15 * time.Minute).Unix(),
+	}
+	r := httptest.NewRequest(http.MethodGet, "/agents", nil)
+	r.Header.Set("Authorization", "Bearer "+sign(t, priv, claims))
+	r.Header.Set(TenantHeader, "t1")
+	p, status, _, _ := a.Authenticate(r)
+	if status != 0 || p == nil || p.Kind != "service" || p.Tenant != "t1" {
+		t.Fatalf("合法服务 JWT 应通过，得到 status=%d p=%+v", status, p)
+	}
+
+	// audience 不符
+	claims["aud"] = "qtcloud-work"
+	if _, status, _, _ := a.Authenticate(bearerWith(sign(t, priv, claims))); status != http.StatusUnauthorized {
+		t.Errorf("audience 不符应 401，得到 %d", status)
+	}
+
+	// iss 不符
+	claims["aud"] = DefaultServiceAudience
+	claims["iss"] = "https://evil.example"
+	if _, status, _, _ := a.Authenticate(bearerWith(sign(t, priv, claims))); status != http.StatusUnauthorized {
+		t.Errorf("iss 不符应 401，得到 %d", status)
+	}
+
+	// scope 不符（按用户主体处理，未配置租户表）
+	delete(claims, "iss")
+	claims["scope"] = "work:provider"
+	if _, status, _, _ := a.Authenticate(bearerWith(sign(t, priv, claims))); status != http.StatusUnauthorized {
+		t.Errorf("scope 不符应 401，得到 %d", status)
+	}
+
+	// 过期
+	claims["scope"] = ScopeProvider
+	claims["iss"] = DefaultServiceIssuer
+	claims["exp"] = time.Now().Add(-time.Minute).Unix()
+	if _, status, _, _ := a.Authenticate(bearerWith(sign(t, priv, claims))); status != http.StatusUnauthorized {
+		t.Errorf("过期服务 JWT 应 401，得到 %d", status)
+	}
+}
+
+func bearerWith(token string) *http.Request {
+	r := httptest.NewRequest(http.MethodGet, "/agents", nil)
+	r.Header.Set("Authorization", "Bearer "+token)
+	return r
 }

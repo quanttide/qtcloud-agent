@@ -14,6 +14,7 @@
 
 ### 变更
 
+- 服务间凭据改为身份云服务 JWT：带 `agent:provider` scope 的 RS256 服务 token 按服务主体处理，校验 `iss`（默认 `https://api.quanttide.com/qtcloud-auth`）与 `aud`（默认 `qtcloud-agent`），租户取 `X-Qtcloud-Tenant`；`X-Qtcloud-Agent-Token` 降为过渡方案（配置 `QTCLOUD_AGENT_TOKEN` 时仍接受）；新增 `QTCLOUD_AGENT_AUTH_SERVICE_ISSUER` / `_AUDIENCE` / `_SCOPE`
 - 路径去掉 `/api` 前缀：`/api/agents` → `/agents`，`/api/sessions` → `/sessions`
 - 智能体与技能按租户取用：`<tenant>/agents/…`、`<tenant>/skills/…`；注册中心根改为 `QTCLOUD_AGENT_ROOT`（默认 `data/profile`）
 - 配置对照按 `comparison/SPEC.md` 收紧：说明文档与其他资产不再计入差异（`skip`），解析失败判 `unknown` 并带原因，YAML 按结构比较，JSONC 识别感知字符串与转义，问题数改为按文件计，响应新增 `diffPaths` 与 `reason`

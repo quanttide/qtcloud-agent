@@ -11,7 +11,7 @@ import (
 
 func TestRoutes(t *testing.T) {
 	st := store.NewLocalStore(t.TempDir())
-	authn := auth.New("dev-token", nil, nil, "default")
+	authn := auth.New(auth.Config{LegacyToken: "dev-token", DefaultTenant: "default"})
 	mux := newMux(st, st, authn)
 
 	cases := []struct {
@@ -43,7 +43,7 @@ func TestRoutes(t *testing.T) {
 
 func TestUnconfiguredAuth(t *testing.T) {
 	st := store.NewLocalStore(t.TempDir())
-	mux := newMux(st, st, auth.New("", nil, nil, "default"))
+	mux := newMux(st, st, auth.New(auth.Config{DefaultTenant: "default"}))
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/agents", nil))
 	if rec.Code != http.StatusServiceUnavailable {

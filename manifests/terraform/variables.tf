@@ -52,3 +52,10 @@ variable "master_key" {
   sensitive   = true
   default     = ""
 }
+
+variable "auth_public_key_pem" {
+  description = "身份云 RSA 公钥 PEM（QTCLOUD_AGENT_AUTH_PUBLIC_KEY_PEM），用于验服务 JWT 与用户 JWT"
+  type        = string
+  sensitive   = true
+  default     = ""
+}

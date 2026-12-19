@@ -68,9 +68,10 @@ resource "alicloud_fcv3_function" "this" {
   }
 
   environment_variables = {
-    QTCLOUD_AGENT_STORE = "oss"
-    ALIYUN_OSS_BUCKET   = alicloud_oss_bucket.secrets.bucket
-    ALIYUN_OSS_ENDPOINT = local.oss_endpoint
+    QTCLOUD_AGENT_STORE               = "oss"
+    ALIYUN_OSS_BUCKET                 = alicloud_oss_bucket.secrets.bucket
+    ALIYUN_OSS_ENDPOINT               = local.oss_endpoint
+    QTCLOUD_AGENT_AUTH_PUBLIC_KEY_PEM = var.auth_public_key_pem
   }
 
   tags = {
