@@ -2,12 +2,9 @@
 package agent
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
-	"strings"
 
 	"github.com/quanttide/qtcloud-agent-provider/internal/store"
 )
@@ -25,8 +22,10 @@ const (
 
 // File 注册文件条目
 type File struct {
-	Name   string     `json:"name"`
-	Status FileStatus `json:"status"`
+	Name      string     `json:"name"`
+	Status    FileStatus `json:"status"`
+	DiffPaths []string   `json:"diffPaths,omitempty"`
+	Reason    string     `json:"reason,omitempty"`
 }
 
 // Status 单个 Agent 的状态（注册中心 vs 本地）
@@ -65,8 +64,9 @@ func agentLocalDir(name string) string {
 	return ""
 }
 
-func skipFile(name string) bool {
-	return name == "README.md" || name == "LICENSE" || name == ".gitkeep"
+func skippedByExtension(name string) bool {
+	_, ok := configFormat(name)
+	return !ok
 }
 
 // ListAll 读取注册中心下所有 Agent 的状态
@@ -100,6 +100,11 @@ func (r *Repository) loadAgent(name string) (Status, error) {
 		return Status{}, err
 	}
 
+	var localEntries []os.DirEntry
+	if localExists {
+		localEntries, _ = os.ReadDir(localDir)
+	}
+
 	var files []File
 	issueCount := 0
 	for _, e := range entries {
@@ -107,27 +112,16 @@ func (r *Repository) loadAgent(name string) (Status, error) {
 			continue
 		}
 		fname := e.Name
-		if skipFile(fname) {
-			files = append(files, File{Name: fname, Status: StatusSkip})
-			continue
-		}
-		if localDir == "" {
-			files = append(files, File{Name: fname, Status: StatusUnknown})
-			continue
-		}
-		localPath := filepath.Join(localDir, fname)
-		if !isFile(localPath) {
-			files = append(files, File{Name: fname, Status: StatusMissing})
-			issueCount++
-			continue
-		}
-		status := StatusDiff
-		if sameKeys(r.flattenJSON("agents/"+name+"/"+fname), flattenLocalJSON(localPath)) {
-			status = StatusOK
-		} else {
+		res := r.compareFile(name, fname, localDir, localEntries)
+		files = append(files, File{
+			Name:      fname,
+			Status:    res.Status,
+			DiffPaths: res.DiffPaths,
+			Reason:    res.Reason,
+		})
+		if countsAsIssue(res.Status) {
 			issueCount++
 		}
-		files = append(files, File{Name: fname, Status: status})
 	}
 
 	return Status{
@@ -139,91 +133,49 @@ func (r *Repository) loadAgent(name string) (Status, error) {
 	}, nil
 }
 
-// flattenJSON 从数据源读取 JSON(JSONC) 文件并展平
-func (r *Repository) flattenJSON(path string) map[string]string {
-	raw, err := r.st.ReadFile(path)
+func countsAsIssue(s FileStatus) bool {
+	return s == StatusDiff || s == StatusMissing || s == StatusUnknown
+}
+
+func (r *Repository) compareFile(agentName, fname, localDir string, localEntries []os.DirEntry) CompareResult {
+	if skippedByExtension(fname) {
+		return CompareResult{Status: StatusSkip}
+	}
+	regData, err := r.st.ReadFile("agents/" + agentName + "/" + fname)
 	if err != nil {
-		return map[string]string{}
+		return CompareResult{Status: StatusUnknown, Reason: "读取注册中心失败：" + err.Error()}
 	}
-	return flattenRaw(raw)
-}
-
-// flattenLocalJSON 读取本地配置文件并展平（对比目标）
-func flattenLocalJSON(path string) map[string]string {
-	raw, err := os.ReadFile(path)
+	if localDir == "" {
+		return CompareResult{Status: StatusUnknown, Reason: "本机未定义该 agent 的配置目录"}
+	}
+	localName, localPath := matchLocal(fname, localDir, localEntries)
+	if localName == "" {
+		return CompareResult{Status: StatusMissing}
+	}
+	localData, err := os.ReadFile(localPath)
 	if err != nil {
-		return map[string]string{}
+		return CompareResult{Status: StatusUnknown, Reason: "读取本机配置失败：" + err.Error()}
 	}
-	return flattenRaw(raw)
+	return CompareConfig(fname, regData, localName, localData, true)
 }
 
-func flattenRaw(raw []byte) map[string]string {
-	cleaned := stripJSONC(string(raw))
-	var value any
-	if err := json.Unmarshal([]byte(cleaned), &value); err != nil {
-		return map[string]string{}
+// matchLocal 同名优先，其次同 stem 同族（.json/.jsonc 一族，.yaml/.yml 一族）
+func matchLocal(regName, localDir string, entries []os.DirEntry) (string, string) {
+	if p := filepath.Join(localDir, regName); isFile(p) {
+		return regName, p
 	}
-	out := map[string]string{}
-	flatten(value, "", out)
-	return out
-}
-
-func flatten(v any, prefix string, out map[string]string) {
-	switch t := v.(type) {
-	case map[string]any:
-		keys := make([]string, 0, len(t))
-		for k := range t {
-			keys = append(keys, k)
+	stem := stemOf(regName)
+	family := familyOf(regName)
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
 		}
-		sort.Strings(keys)
-		for _, k := range keys {
-			key := k
-			if prefix != "" {
-				key = prefix + "." + k
-			}
-			flatten(t[k], key, out)
-		}
-	case []any:
-		for i, item := range t {
-			flatten(item, prefix+"["+strconv.Itoa(i)+"]", out)
-		}
-	default:
-		out[prefix] = toStr(v)
-	}
-}
-
-func sameKeys(a, b map[string]string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for k, v := range a {
-		if b[k] != v {
-			return false
+		name := e.Name()
+		if stemOf(name) == stem && familyOf(name) == family {
+			return name, filepath.Join(localDir, name)
 		}
 	}
-	return true
-}
-
-// stripJSONC 去除行注释（//）与尾逗号
-func stripJSONC(raw string) string {
-	lines := strings.Split(raw, "\n")
-	var cleaned []string
-	for _, line := range lines {
-		if idx := strings.Index(line, "//"); idx >= 0 {
-			line = line[:idx]
-		}
-		cleaned = append(cleaned, line)
-	}
-	out := strings.Join(cleaned, "\n")
-	for {
-		replaced := strings.ReplaceAll(out, ",\n}", "\n}")
-		replaced = strings.ReplaceAll(replaced, ",\n]", "\n]")
-		if replaced == out {
-			break
-		}
-		out = replaced
-	}
-	return out
+	return "", ""
 }
 
 func isDir(p string) bool {
@@ -234,22 +186,4 @@ func isDir(p string) bool {
 func isFile(p string) bool {
 	fi, err := os.Stat(p)
 	return err == nil && !fi.IsDir()
-}
-
-func toStr(v any) string {
-	switch t := v.(type) {
-	case string:
-		return t
-	case nil:
-		return "null"
-	case bool:
-		return strconv.FormatBool(t)
-	case float64:
-		return strconv.FormatFloat(t, 'f', -1, 64)
-	case json.Number:
-		return t.String()
-	default:
-		b, _ := json.Marshal(v)
-		return string(b)
-	}
 }

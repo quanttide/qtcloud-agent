@@ -49,18 +49,20 @@ qtcloud-agent session audit <目录> --json
 
 ### `qtcloud-agent registry status` — 对照注册中心与本机配置
 
-遍历注册中心（默认 `data/profile/default/agents`，可用 `--path` 或环境变量 `QTCLOUD_AGENT_REGISTRY` 覆盖）下的每个 agent 目录，
-与本机配置（`~/.config/zed`、`~/.config/opencode`、`~/.hermes`）逐文件比对：
+遍历注册中心（默认 `data/profile/default/agents`，可用 `--path` 或环境变量 `QTCLOUD_AGENT_REGISTRY` 覆盖）下的每个 agent 目录，与本机配置（`~/.config/zed`、`~/.config/opencode`、`~/.hermes`）逐文件比对。语义以 `comparison/SPEC.md` 为准，与 provider 共用同一套夹具。
 
-- 文件名对齐：同名 → 同 stem 同扩展名族（`.json`/`.jsonc` 一族，`.yaml`/`.yml` 一族）
-- JSON/JSONC 展平成 `key.path` 后逐键比对，`.jsonc` 的行注释与尾逗号先去掉
-- 注册中心登记了但本机没有映射路径的 agent 判为「无法比较」，单列，不并进一致
-- 本地没登记过的配置文件默认汇总一行，`--verbose` 逐个展开
+- 只有 `.json`、`.jsonc`、`.yaml`、`.yml` 参与对照；说明文档和其他资产记为 `skip`，不计入问题数；
+- 文件名对齐：同名优先，其次同 stem 同族（`.json`/`.jsonc` 一族，`.yaml`/`.yml` 一族）；
+- JSON 与 JSONC 展平成 `key.path` 后逐键比较，注释与尾逗号的识别感知字符串与转义；
+- YAML 按结构比较，标量按 YAML 1.2 core schema 解析；merge key、非字符串键、复杂键与多文档判为无法比较；
+- 解析失败判 `unknown` 并给出原因，两侧都失败也不算一致；
+- 问题数按文件计：`diff + missing + unknown`。
 
 ```sh
 qtcloud-agent registry status              # 默认注册中心
-qtcloud-agent registry status --verbose    # 展开本地自定义文件
+qtcloud-agent registry status --verbose    # 展开本地目录信息
 qtcloud-agent registry status --path <p>   # 指定注册中心
+qtcloud-agent registry status --json       # 机器可读报告，与 provider 响应同形状
 ```
 
 ## 退出码

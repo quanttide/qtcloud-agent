@@ -1,0 +1,306 @@
+{
+  "cases": [
+    {
+      "id": "json/exact",
+      "registry": "json/exact/registry.json",
+      "local": "json/exact/local.json",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "json/diff",
+      "registry": "json/diff/registry.json",
+      "local": "json/diff/local.json",
+      "localExists": true,
+      "status": "diff",
+      "diffPaths": [
+        "a"
+      ],
+      "expectReason": false
+    },
+    {
+      "id": "json/extra-local",
+      "registry": "json/extra-local/registry.json",
+      "local": "json/extra-local/local.json",
+      "localExists": true,
+      "status": "diff",
+      "diffPaths": [
+        "b"
+      ],
+      "expectReason": false
+    },
+    {
+      "id": "json/int-vs-float",
+      "registry": "json/int-vs-float/registry.json",
+      "local": "json/int-vs-float/local.json",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "json/exponent",
+      "registry": "json/exponent/registry.json",
+      "local": "json/exponent/local.json",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "json/nested-array-diff",
+      "registry": "json/nested-array-diff/registry.json",
+      "local": "json/nested-array-diff/local.json",
+      "localExists": true,
+      "status": "diff",
+      "diffPaths": [
+        "a[0].b"
+      ],
+      "expectReason": false
+    },
+    {
+      "id": "json/missing",
+      "registry": "json/missing/registry.json",
+      "local": null,
+      "localExists": false,
+      "status": "missing",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "json/empty-containers",
+      "registry": "json/empty-containers/registry.json",
+      "local": "json/empty-containers/local.json",
+      "localExists": true,
+      "status": "diff",
+      "diffPaths": [
+        "a"
+      ],
+      "expectReason": false
+    },
+    {
+      "id": "json/big-int",
+      "registry": "json/big-int/registry.json",
+      "local": "json/big-int/local.json",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "json/number-vs-string",
+      "registry": "json/number-vs-string/registry.json",
+      "local": "json/number-vs-string/local.json",
+      "localExists": true,
+      "status": "diff",
+      "diffPaths": [
+        "n"
+      ],
+      "expectReason": false
+    },
+    {
+      "id": "jsonc/comments",
+      "registry": "jsonc/comments/registry.jsonc",
+      "local": "jsonc/comments/local.json",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "jsonc/url-string",
+      "registry": "jsonc/url-string/registry.json",
+      "local": "jsonc/url-string/local.json",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "jsonc/trailing-space",
+      "registry": "jsonc/trailing-space/registry.jsonc",
+      "local": "jsonc/trailing-space/local.json",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "jsonc/escaped-quote",
+      "registry": "jsonc/escaped-quote/registry.jsonc",
+      "local": "jsonc/escaped-quote/local.json",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "yaml/exact",
+      "registry": "yaml/exact/registry.yaml",
+      "local": "yaml/exact/local.yaml",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "yaml/leading-zero",
+      "registry": "yaml/leading-zero/registry.yaml",
+      "local": "yaml/leading-zero/local.yaml",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "yaml/octal",
+      "registry": "yaml/octal/registry.yaml",
+      "local": "yaml/octal/local.yaml",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "yaml/hex",
+      "registry": "yaml/hex/registry.yaml",
+      "local": "yaml/hex/local.yaml",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "yaml/bool-word",
+      "registry": "yaml/bool-word/registry.yaml",
+      "local": "yaml/bool-word/local.yaml",
+      "localExists": true,
+      "status": "diff",
+      "diffPaths": [
+        "a"
+      ],
+      "expectReason": false
+    },
+    {
+      "id": "yaml/inf",
+      "registry": "yaml/inf/registry.yaml",
+      "local": "yaml/inf/local.yaml",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "yaml/nan",
+      "registry": "yaml/nan/registry.yaml",
+      "local": "yaml/nan/local.yaml",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "yaml/alias",
+      "registry": "yaml/alias/registry.yaml",
+      "local": "yaml/alias/local.yaml",
+      "localExists": true,
+      "status": "ok",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "yaml/quoted-vs-plain",
+      "registry": "yaml/quoted-vs-plain/registry.yaml",
+      "local": "yaml/quoted-vs-plain/local.yaml",
+      "localExists": true,
+      "status": "diff",
+      "diffPaths": [
+        "a"
+      ],
+      "expectReason": false
+    },
+    {
+      "id": "yaml/merge",
+      "registry": "yaml/merge/registry.yaml",
+      "local": "yaml/merge/local.yaml",
+      "localExists": true,
+      "status": "unknown",
+      "diffPaths": [],
+      "expectReason": true
+    },
+    {
+      "id": "yaml/nonstring-key",
+      "registry": "yaml/nonstring-key/registry.yaml",
+      "local": "yaml/nonstring-key/local.yaml",
+      "localExists": true,
+      "status": "unknown",
+      "diffPaths": [],
+      "expectReason": true
+    },
+    {
+      "id": "yaml/complex-key",
+      "registry": "yaml/complex-key/registry.yaml",
+      "local": "yaml/complex-key/local.yaml",
+      "localExists": true,
+      "status": "unknown",
+      "diffPaths": [],
+      "expectReason": true
+    },
+    {
+      "id": "yaml/duplicate-key",
+      "registry": "yaml/duplicate-key/registry.yaml",
+      "local": "yaml/duplicate-key/local.yaml",
+      "localExists": true,
+      "status": "unknown",
+      "diffPaths": [],
+      "expectReason": true
+    },
+    {
+      "id": "yaml/multi-doc",
+      "registry": "yaml/multi-doc/registry.yaml",
+      "local": "yaml/multi-doc/local.yaml",
+      "localExists": true,
+      "status": "unknown",
+      "diffPaths": [],
+      "expectReason": true
+    },
+    {
+      "id": "skip/markdown",
+      "registry": "skip/markdown/registry.md",
+      "local": null,
+      "localExists": false,
+      "status": "skip",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "skip/license",
+      "registry": "skip/license/registry",
+      "local": null,
+      "localExists": false,
+      "status": "skip",
+      "diffPaths": [],
+      "expectReason": false
+    },
+    {
+      "id": "invalid/bad-json",
+      "registry": "invalid/bad-json/registry.json",
+      "local": "invalid/bad-json/local.json",
+      "localExists": true,
+      "status": "unknown",
+      "diffPaths": [],
+      "expectReason": true
+    },
+    {
+      "id": "invalid/bad-yaml",
+      "registry": "invalid/bad-yaml/registry.yaml",
+      "local": "invalid/bad-yaml/local.yaml",
+      "localExists": true,
+      "status": "unknown",
+      "diffPaths": [],
+      "expectReason": true
+    }
+  ]
+}

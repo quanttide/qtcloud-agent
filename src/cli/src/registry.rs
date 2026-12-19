@@ -1,11 +1,51 @@
 use crate::session::{EXIT_OK, EXIT_SOURCE};
 use crate::util::home_dir;
+use saphyr::{LoadableYamlNode, Scalar as YamlScalar, Yaml};
+use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 const EXIT_DIFF: i32 = 1;
 
-/// 已知 Agent 的本地配置目录；未列出的 agent 判为「无法比较」
+#[derive(Clone, Debug)]
+enum Val {
+    Null,
+    Bool(bool),
+    Int(i64),
+    Float(f64),
+    Str(String),
+    EmptyMap,
+    EmptySeq,
+}
+
+impl Val {
+    fn eq(&self, other: &Val) -> bool {
+        use Val::*;
+        match (self, other) {
+            (Int(a), Int(b)) => a == b,
+            (Int(a), Float(b)) => (*a as f64) == *b,
+            (Float(a), Int(b)) => *a == (*b as f64),
+            (Float(a), Float(b)) => (a.is_nan() && b.is_nan()) || a == b,
+            (Null, Null) | (EmptyMap, EmptyMap) | (EmptySeq, EmptySeq) => true,
+            (Bool(a), Bool(b)) => a == b,
+            (Str(a), Str(b)) => a == b,
+            _ => false,
+        }
+    }
+}
+
+#[derive(Clone)]
+struct FileResult {
+    name: String,
+    status: String,
+    diff_paths: Vec<String>,
+    reason: String,
+}
+
+fn counts_as_issue(status: &str) -> bool {
+    matches!(status, "diff" | "missing" | "unknown")
+}
+
 fn agent_local_dir(name: &str) -> Option<PathBuf> {
     let home = home_dir()?;
     match name {
@@ -16,23 +56,6 @@ fn agent_local_dir(name: &str) -> Option<PathBuf> {
     }
 }
 
-fn skip_file(name: &str) -> bool {
-    matches!(name, "README.md" | "LICENSE" | ".gitkeep")
-}
-
-/// 配置文件扩展名族：`.json` / `.jsonc` 视为一族，`.yaml` / `.yml` 一族
-fn family(ext: &str) -> &str {
-    match ext {
-        "json" | "jsonc" => "json",
-        "yaml" | "yml" => "yaml",
-        other => other,
-    }
-}
-
-fn is_config_ext(ext: &str) -> bool {
-    matches!(ext, "json" | "jsonc" | "yaml" | "yml" | "toml" | "ini")
-}
-
 fn ext_of(name: &str) -> &str {
     name.rsplit_once('.').map(|(_, e)| e).unwrap_or("")
 }
@@ -41,123 +64,469 @@ fn stem_of(name: &str) -> &str {
     name.rsplit_once('.').map(|(s, _)| s).unwrap_or(name)
 }
 
-fn flatten_json(value: &serde_json::Value, prefix: &str, out: &mut BTreeMap<String, String>) {
-    match value {
-        serde_json::Value::Object(map) => {
-            for (k, v) in map {
-                let key = if prefix.is_empty() {
-                    k.clone()
-                } else {
-                    format!("{prefix}.{k}")
-                };
-                flatten_json(v, &key, out);
-            }
+/// 对照格式：json/jsonc 一族，yaml/yml 一族；其余不参与
+fn config_format(name: &str) -> Option<&'static str> {
+    match ext_of(name) {
+        "json" | "jsonc" => Some("json"),
+        "yaml" | "yml" => Some("yaml"),
+        _ => None,
+    }
+}
+
+fn family(ext: &str) -> &str {
+    match ext {
+        "json" | "jsonc" => "json",
+        "yaml" | "yml" => "yaml",
+        other => other,
+    }
+}
+
+fn display_path(path: &str) -> String {
+    if path.is_empty() {
+        "/".to_string()
+    } else {
+        path.to_string()
+    }
+}
+
+fn join_path(prefix: &str, key: &str) -> String {
+    if prefix.is_empty() {
+        key.to_string()
+    } else {
+        format!("{prefix}.{key}")
+    }
+}
+
+// ---- 对照 ----
+
+fn compare_config(
+    reg_name: &str,
+    reg_data: &str,
+    local_name: &str,
+    local_data: Option<&str>,
+) -> FileResult {
+    let Some(format) = config_format(reg_name) else {
+        return FileResult {
+            name: reg_name.to_string(),
+            status: "skip".into(),
+            diff_paths: Vec::new(),
+            reason: String::new(),
+        };
+    };
+    let reg = match parse_flat(format, reg_data) {
+        Ok(v) => v,
+        Err(e) => {
+            return FileResult {
+                name: reg_name.to_string(),
+                status: "unknown".into(),
+                diff_paths: Vec::new(),
+                reason: format!("注册中心配置无法解析：{e}"),
+            };
         }
-        serde_json::Value::Array(arr) => {
-            for (i, v) in arr.iter().enumerate() {
-                flatten_json(v, &format!("{prefix}[{i}]"), out);
-            }
+    };
+    let Some(local_data) = local_data else {
+        return FileResult {
+            name: reg_name.to_string(),
+            status: "missing".into(),
+            diff_paths: Vec::new(),
+            reason: String::new(),
+        };
+    };
+    let Some(local_format) = config_format(local_name) else {
+        return FileResult {
+            name: reg_name.to_string(),
+            status: "unknown".into(),
+            diff_paths: Vec::new(),
+            reason: "本机文件不是可对照配置".into(),
+        };
+    };
+    if local_format != format {
+        return FileResult {
+            name: reg_name.to_string(),
+            status: "unknown".into(),
+            diff_paths: Vec::new(),
+            reason: "两侧配置格式不同".into(),
+        };
+    }
+    let local = match parse_flat(local_format, local_data) {
+        Ok(v) => v,
+        Err(e) => {
+            return FileResult {
+                name: reg_name.to_string(),
+                status: "unknown".into(),
+                diff_paths: Vec::new(),
+                reason: format!("本机配置无法解析：{e}"),
+            };
         }
-        other => {
-            out.insert(prefix.to_string(), other.to_string());
+    };
+
+    let paths = diff_paths(&reg, &local);
+    if paths.is_empty() {
+        FileResult {
+            name: reg_name.to_string(),
+            status: "ok".into(),
+            diff_paths: Vec::new(),
+            reason: String::new(),
+        }
+    } else {
+        FileResult {
+            name: reg_name.to_string(),
+            status: "diff".into(),
+            diff_paths: paths,
+            reason: String::new(),
         }
     }
 }
 
-/// 去 JSONC 的行注释与尾逗号（字符串内的不动）
-fn strip_jsonc(raw: &str) -> String {
+fn parse_flat(format: &str, data: &str) -> Result<BTreeMap<String, Val>, String> {
+    if format == "json" {
+        parse_json_flat(data)
+    } else {
+        parse_yaml_flat(data)
+    }
+}
+
+fn diff_paths(a: &BTreeMap<String, Val>, b: &BTreeMap<String, Val>) -> Vec<String> {
+    let mut paths = BTreeSet::new();
+    for (key, av) in a {
+        match b.get(key) {
+            Some(bv) if av.eq(bv) => {}
+            _ => {
+                paths.insert(display_path(key));
+            }
+        }
+    }
+    for key in b.keys() {
+        if !a.contains_key(key) {
+            paths.insert(display_path(key));
+        }
+    }
+    paths.into_iter().collect()
+}
+
+// ---- JSON / JSONC ----
+
+fn parse_json_flat(data: &str) -> Result<BTreeMap<String, Val>, String> {
+    let cleaned = strip_jsonc(data)?;
+    let value: Value = serde_json::from_str(&cleaned).map_err(|e| e.to_string())?;
+    let mut out = BTreeMap::new();
+    flatten_json(&value, "", &mut out);
+    Ok(out)
+}
+
+/// 去行注释与尾逗号；字符串内容与转义不参与处理
+fn strip_jsonc(raw: &str) -> Result<String, String> {
     let mut out = String::with_capacity(raw.len());
     let mut in_string = false;
-    let mut chars = raw.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '"' {
-            in_string = !in_string;
+    let mut escaped = false;
+    let mut chars = raw.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        if in_string {
             out.push(c);
-        } else if !in_string && c == '/' && chars.peek() == Some(&'/') {
+            if escaped {
+                escaped = false;
+                continue;
+            }
+            if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                in_string = false;
+            }
+            continue;
+        }
+        if c == '"' {
+            in_string = true;
+            out.push(c);
+            continue;
+        }
+        if c == '/' && matches!(chars.peek(), Some((_, '/'))) {
             chars.next();
-            while let Some(&c) = chars.peek() {
-                if c == '\n' {
+            while let Some(&(_, c2)) = chars.peek() {
+                if c2 == '\n' {
                     break;
                 }
                 chars.next();
             }
             out.push('\n');
-        } else if !in_string && c == ',' {
+            continue;
+        }
+        if c == ',' {
             let mut lookahead = chars.clone();
-            let skip = loop {
-                match lookahead.next() {
-                    Some(c) if c == '}' || c == ']' => break true,
-                    Some(c) if c.is_whitespace() => continue,
-                    _ => break false,
+            let mut skip = false;
+            while let Some(&(_, c2)) = lookahead.peek() {
+                if c2.is_whitespace() {
+                    lookahead.next();
+                    continue;
                 }
-            };
+                skip = c2 == '}' || c2 == ']';
+                break;
+            }
             if skip {
                 continue;
             }
-            out.push(c);
-        } else {
-            out.push(c);
+        }
+        let _ = i;
+        out.push(c);
+    }
+    if in_string {
+        return Err("字符串未闭合".into());
+    }
+    Ok(out)
+}
+
+fn flatten_json(value: &Value, path: &str, out: &mut BTreeMap<String, Val>) {
+    match value {
+        Value::Object(map) => {
+            if map.is_empty() {
+                out.insert(path.to_string(), Val::EmptyMap);
+                return;
+            }
+            for (k, v) in map {
+                flatten_json(v, &join_path(path, k), out);
+            }
+        }
+        Value::Array(arr) => {
+            if arr.is_empty() {
+                out.insert(path.to_string(), Val::EmptySeq);
+                return;
+            }
+            for (i, item) in arr.iter().enumerate() {
+                flatten_json(item, &format!("{path}[{i}]"), out);
+            }
+        }
+        Value::Null => {
+            out.insert(path.to_string(), Val::Null);
+        }
+        Value::Bool(b) => {
+            out.insert(path.to_string(), Val::Bool(*b));
+        }
+        Value::String(s) => {
+            out.insert(path.to_string(), Val::Str(s.clone()));
+        }
+        Value::Number(n) => {
+            if let Some(i) = n.as_i64() {
+                out.insert(path.to_string(), Val::Int(i));
+            } else if let Some(u) = n.as_u64() {
+                if u <= i64::MAX as u64 {
+                    out.insert(path.to_string(), Val::Int(u as i64));
+                } else {
+                    out.insert(path.to_string(), Val::Float(u as f64));
+                }
+            } else {
+                out.insert(path.to_string(), Val::Float(n.as_f64().unwrap_or(f64::NAN)));
+            }
         }
     }
-    out
 }
 
-fn parse_json(path: &Path) -> Result<BTreeMap<String, String>, String> {
-    let raw =
-        std::fs::read_to_string(path).map_err(|e| format!("无法读取 {}: {e}", path.display()))?;
-    let value: serde_json::Value = serde_json::from_str(&strip_jsonc(&raw))
-        .map_err(|e| format!("JSON 解析失败 {}: {e}", path.display()))?;
-    let mut flat = BTreeMap::new();
-    flatten_json(&value, "", &mut flat);
-    Ok(flat)
-}
+// ---- YAML ----
 
-struct ConfigDiff {
-    ok: usize,
-    diff: usize,
-    missing: usize,
-    skipped: bool,
-}
-
-fn compare_config(registry_path: &Path, local_path: &Path) -> ConfigDiff {
-    let reg = match parse_json(registry_path) {
-        Ok(m) => m,
-        Err(e) => {
-            eprintln!("   ⚠ 注册中心文件解析失败: {e}");
-            return ConfigDiff {
-                ok: 0,
-                diff: 0,
-                missing: 0,
-                skipped: true,
-            };
+fn parse_yaml_flat(data: &str) -> Result<BTreeMap<String, Val>, String> {
+    let docs = Yaml::load_from_str(data).map_err(|e| format!("{e}"))?;
+    if docs.len() > 1 {
+        return Err("存在多个 YAML 文档，无法比较".into());
+    }
+    let mut out = BTreeMap::new();
+    match docs.first() {
+        None => {
+            out.insert(String::new(), Val::Null);
         }
-    };
-    let Ok(local) = parse_json(local_path) else {
-        return ConfigDiff {
-            ok: 0,
-            diff: 0,
-            missing: reg.len(),
-            skipped: false,
+        Some(doc) => flatten_yaml(doc, "", &mut out, 0)?,
+    }
+    Ok(out)
+}
+
+fn flatten_yaml(
+    node: &Yaml,
+    path: &str,
+    out: &mut BTreeMap<String, Val>,
+    depth: usize,
+) -> Result<(), String> {
+    if depth > 100 {
+        return Err("别名嵌套过深".into());
+    }
+    match node {
+        Yaml::Value(scalar) => {
+            out.insert(path.to_string(), yaml_scalar(scalar)?);
+            Ok(())
+        }
+        Yaml::Sequence(seq) => {
+            if seq.is_empty() {
+                out.insert(path.to_string(), Val::EmptySeq);
+                return Ok(());
+            }
+            for (i, item) in seq.iter().enumerate() {
+                flatten_yaml(item, &format!("{path}[{i}]"), out, depth)?;
+            }
+            Ok(())
+        }
+        Yaml::Mapping(map) => {
+            if map.is_empty() {
+                out.insert(path.to_string(), Val::EmptyMap);
+                return Ok(());
+            }
+            let mut seen: BTreeSet<String> = BTreeSet::new();
+            for (key_node, value) in map.iter() {
+                let key = yaml_key(key_node)?;
+                if !seen.insert(key.clone()) {
+                    return Err(format!("重复键 {key:?}"));
+                }
+                flatten_yaml(value, &join_path(path, &key), out, depth)?;
+            }
+            Ok(())
+        }
+        Yaml::Tagged(_, inner) => flatten_yaml(inner, path, out, depth),
+        Yaml::Alias(_) => Err("别名未解析".into()),
+        Yaml::Representation(_, _, _) => Err("未解析的标量表示".into()),
+        Yaml::BadValue => Err("YAML 值不可用".into()),
+    }
+}
+
+fn yaml_key(node: &Yaml) -> Result<String, String> {
+    match node {
+        Yaml::Value(YamlScalar::String(s)) => {
+            if s.as_ref() == "<<" {
+                Err("存在 merge key（<<），无法可靠比较".into())
+            } else {
+                Ok(s.to_string())
+            }
+        }
+        _ => Err("存在非字符串键，无法可靠比较".into()),
+    }
+}
+
+fn yaml_scalar(scalar: &YamlScalar) -> Result<Val, String> {
+    match scalar {
+        YamlScalar::Null => Ok(Val::Null),
+        YamlScalar::Boolean(b) => Ok(Val::Bool(*b)),
+        YamlScalar::Integer(i) => Ok(Val::Int(*i)),
+        YamlScalar::FloatingPoint(f) => Ok(Val::Float(f.into_inner())),
+        YamlScalar::String(s) => Ok(Val::Str(s.to_string())),
+    }
+}
+
+// ---- 状态命令 ----
+
+fn compare_agent(name: &str, dir: &Path) -> Result<(Value, usize), String> {
+    let local_dir = agent_local_dir(name);
+    let local_exists = local_dir.as_deref().map(|p| p.is_dir()).unwrap_or(false);
+
+    let mut local_entries = Vec::new();
+    if let Some(p) = &local_dir
+        && let Ok(rd) = std::fs::read_dir(p)
+    {
+        for e in rd
+            .flatten()
+            .filter(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false))
+        {
+            local_entries.push(e.file_name().to_string_lossy().into_owned());
+        }
+    }
+
+    let mut files: Vec<FileResult> = Vec::new();
+    let mut registry_files: Vec<_> = std::fs::read_dir(dir)
+        .map_err(|e| format!("读取注册目录 {} 失败: {e}", dir.display()))?
+        .flatten()
+        .filter(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false))
+        .collect();
+    registry_files.sort_by_key(|e| e.file_name());
+
+    for entry in registry_files {
+        let fname = entry.file_name().to_string_lossy().into_owned();
+        if config_format(&fname).is_none() {
+            files.push(FileResult {
+                name: fname,
+                status: "skip".into(),
+                diff_paths: Vec::new(),
+                reason: String::new(),
+            });
+            continue;
+        }
+        let reg_data = std::fs::read_to_string(entry.path())
+            .map_err(|e| format!("读取 {} 失败: {e}", entry.path().display()))?;
+        let Some(local_dir) = &local_dir else {
+            files.push(FileResult {
+                name: fname,
+                status: "unknown".into(),
+                diff_paths: Vec::new(),
+                reason: "本机未定义该 agent 的配置目录".into(),
+            });
+            continue;
         };
-    };
+        let matched = match_local(&fname, local_dir, &local_entries);
+        let Some(local_path) = matched else {
+            files.push(FileResult {
+                name: fname,
+                status: "missing".into(),
+                diff_paths: Vec::new(),
+                reason: String::new(),
+            });
+            continue;
+        };
+        let local_name = local_path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let local_data = std::fs::read_to_string(&local_path).ok();
+        files.push(compare_config(
+            &fname,
+            &reg_data,
+            &local_name,
+            local_data.as_deref(),
+        ));
+    }
 
-    let (mut ok, mut diff, mut missing) = (0, 0, 0);
-    for (key, reg_val) in &reg {
-        match local.get(key) {
-            Some(v) if v == reg_val => ok += 1,
-            Some(_) => diff += 1,
-            None => missing += 1,
-        }
+    let issue_count = files.iter().filter(|f| counts_as_issue(&f.status)).count();
+
+    let mut agent_obj = Map::new();
+    agent_obj.insert("name".into(), Value::String(name.to_string()));
+    if let Some(p) = &local_dir {
+        agent_obj.insert(
+            "localDir".into(),
+            Value::String(p.to_string_lossy().into_owned()),
+        );
     }
-    ConfigDiff {
-        ok,
-        diff,
-        missing,
-        skipped: false,
-    }
+    agent_obj.insert("localExists".into(), Value::Bool(local_exists));
+    let files_json: Vec<Value> = files.iter().map(file_to_json).collect();
+    agent_obj.insert("files".into(), Value::Array(files_json));
+    agent_obj.insert("issueCount".into(), Value::from(issue_count as u64));
+
+    Ok((Value::Object(agent_obj), issue_count))
 }
 
-pub fn status(registry: &Path, verbose: bool) -> i32 {
+fn file_to_json(f: &FileResult) -> Value {
+    let mut obj = Map::new();
+    obj.insert("name".into(), Value::String(f.name.clone()));
+    obj.insert("status".into(), Value::String(f.status.clone()));
+    if !f.diff_paths.is_empty() {
+        obj.insert(
+            "diffPaths".into(),
+            Value::Array(f.diff_paths.iter().cloned().map(Value::String).collect()),
+        );
+    }
+    if !f.reason.is_empty() {
+        obj.insert("reason".into(), Value::String(f.reason.clone()));
+    }
+    Value::Object(obj)
+}
+
+fn match_local(reg_name: &str, local_dir: &Path, entries: &[String]) -> Option<PathBuf> {
+    let direct = local_dir.join(reg_name);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    let stem = stem_of(reg_name);
+    let fam = family(ext_of(reg_name));
+    entries.iter().find_map(|name| {
+        if stem_of(name) == stem && family(ext_of(name)) == fam {
+            Some(local_dir.join(name))
+        } else {
+            None
+        }
+    })
+}
+
+pub fn status(registry: &Path, verbose: bool, json: bool) -> i32 {
     if !registry.is_dir() {
         eprintln!("错误: 注册中心路径不存在: {}", registry.display());
         return EXIT_SOURCE;
@@ -176,152 +545,88 @@ pub fn status(registry: &Path, verbose: bool) -> i32 {
         return EXIT_SOURCE;
     }
 
-    let (mut ok_count, mut issue_count, mut comparable) = (0usize, 0usize, 0usize);
+    let mut reports: Vec<Value> = Vec::new();
+    let mut total_issue = 0usize;
     let mut uncomparable: Vec<String> = Vec::new();
 
     for entry in &agents {
         let name = entry.file_name().to_string_lossy().into_owned();
-        println!("\n── {name} ──");
-
-        let Some(local_dir) = agent_local_dir(&name) else {
-            println!("  无法比较：本地路径未定义（agent_local_dir 未收录）");
+        if agent_local_dir(&name).is_none() {
             uncomparable.push(name.clone());
-            continue;
-        };
-        if !local_dir.is_dir() {
-            println!("  本地目录不存在: {}", local_dir.display());
         }
-        comparable += 1;
-
-        let mut files: Vec<_> = std::fs::read_dir(entry.path())
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false))
-            .collect();
-        files.sort_by_key(|e| e.file_name());
-
-        // 本地已用掉的配置文件名（用于算「本地自定义」）
-        let mut used_local: BTreeSet<String> = BTreeSet::new();
-        let mut local_entries: Vec<(String, String, String)> = Vec::new(); // name, stem, ext
-        if local_dir.is_dir()
-            && let Ok(rd) = std::fs::read_dir(&local_dir)
-        {
-            for e in rd
-                .flatten()
-                .filter(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false))
-            {
-                let n = e.file_name().to_string_lossy().into_owned();
-                let ext = ext_of(&n).to_string();
-                if !is_config_ext(&ext) {
-                    continue;
-                }
-                local_entries.push((n.clone(), stem_of(&n).to_string(), ext));
+        match compare_agent(&name, &entry.path()) {
+            Ok((report, issues)) => {
+                total_issue += issues;
+                reports.push(report);
             }
-        }
-
-        for file in &files {
-            let fname = file.file_name().to_string_lossy().into_owned();
-            if skip_file(&fname) {
-                println!("  · {fname:<30}   (文档，跳过)");
-                continue;
-            }
-
-            // 文件名对齐：同名 → 同 stem 同族
-            let ext = ext_of(&fname);
-            let stem = stem_of(&fname);
-            let matched = if local_dir.join(&fname).is_file() {
-                Some(local_dir.join(&fname))
-            } else {
-                local_entries
-                    .iter()
-                    .find(|(_, s, e)| s == stem && family(e) == family(ext))
-                    .map(|(n, _, _)| local_dir.join(n))
-            };
-
-            let Some(local_path) = matched else {
-                println!("  ✗ {fname:<30}   缺失");
-                issue_count += 1;
-                continue;
-            };
-            used_local.insert(
-                local_path
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-            );
-
-            if family(ext) == "json" {
-                let d = compare_config(&file.path(), &local_path);
-                if d.skipped {
-                    continue;
-                }
-                ok_count += d.ok;
-                issue_count += d.diff + d.missing;
-                if d.diff + d.missing == 0 {
-                    println!("  ✓ {fname:<30}   {} 项配置一致", d.ok);
-                } else {
-                    println!(
-                        "  ⚠ {fname:<30}   {} 一致, {} 差异, {} 缺失",
-                        d.ok, d.diff, d.missing
-                    );
-                }
-            } else {
-                println!("  ✓ {fname:<30}   存在");
-                ok_count += 1;
-            }
-        }
-
-        // 本地自定义：注册中心没登记的配置文件（默认汇总一行）
-        let extras: Vec<&str> = local_entries
-            .iter()
-            .filter(|(n, _, _)| !used_local.contains(n))
-            .filter(|(n, _, _)| {
-                let stem = stem_of(n);
-                !files
-                    .iter()
-                    .any(|f| stem_of(&f.file_name().to_string_lossy()) == stem)
-            })
-            .map(|(n, _, _)| n.as_str())
-            .collect();
-        if !extras.is_empty() {
-            if verbose {
-                for n in &extras {
-                    println!("  + {n:<30}   本地自定义");
-                }
-            } else {
-                println!(
-                    "  + {:<30}   本地自定义（--verbose 展开）",
-                    format!("{} 个文件", extras.len())
-                );
+            Err(e) => {
+                eprintln!("错误: {e}");
+                return EXIT_SOURCE;
             }
         }
     }
 
-    println!("\n── 总览 ──");
-    println!(
-        "  Agent:     {} 个已注册（可比 {}，无法比较 {}）",
-        agents.len(),
-        comparable,
-        uncomparable.len()
-    );
-    println!("  一致:      {ok_count} 项配置");
-    println!("  不一致:    {issue_count} 项");
-    if !uncomparable.is_empty() {
-        println!("  无法比较:  {}", uncomparable.join(", "));
-    }
-
-    if issue_count == 0 && uncomparable.is_empty() {
-        println!("\n  状态: ✓ 注册中心与本地完全一致");
-        EXIT_OK
-    } else if issue_count == 0 {
-        println!(
-            "\n  状态: ⚠ {} 个 agent 无法比较，其余一致",
-            uncomparable.len()
-        );
-        EXIT_DIFF
+    if json {
+        let payload = serde_json::json!({
+            "agents": reports,
+            "issueCount": total_issue,
+            "uncomparable": uncomparable,
+        });
+        println!("{}", serde_json::to_string_pretty(&payload).unwrap());
     } else {
-        println!("\n  状态: ⚠ {issue_count} 项不一致，需要同步");
+        for report in &reports {
+            let name = report.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            println!("\n── {name} ──");
+            if let Some(files) = report.get("files").and_then(|v| v.as_array()) {
+                for f in files {
+                    let fname = f.get("name").and_then(|v| v.as_str()).unwrap_or("");
+                    let st = f.get("status").and_then(|v| v.as_str()).unwrap_or("");
+                    match st {
+                        "ok" => println!("  ✓ {fname:<30}   一致"),
+                        "diff" => {
+                            let paths: Vec<String> = f
+                                .get("diffPaths")
+                                .and_then(|v| v.as_array())
+                                .map(|a| {
+                                    a.iter()
+                                        .filter_map(|x| x.as_str().map(str::to_string))
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            println!("  ⚠ {fname:<30}   差异: {}", paths.join(", "));
+                        }
+                        "missing" => println!("  ✗ {fname:<30}   缺失"),
+                        "unknown" => println!(
+                            "  ? {fname:<30}   无法比较: {}",
+                            f.get("reason").and_then(|v| v.as_str()).unwrap_or("")
+                        ),
+                        _ => println!("  · {fname:<30}   (文档，跳过)"),
+                    }
+                }
+            }
+            if let Some(local_dir) = report.get("localDir").and_then(|v| v.as_str())
+                && verbose
+                && !report
+                    .get("localExists")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false)
+            {
+                println!("  本地目录不存在: {local_dir}");
+            }
+        }
+        println!(
+            "\n总览: {} 个 agent 中 {} 项问题",
+            reports.len(),
+            total_issue
+        );
+        if !uncomparable.is_empty() {
+            println!("无法比较: {}", uncomparable.join(", "));
+        }
+    }
+
+    if total_issue == 0 && uncomparable.is_empty() {
+        EXIT_OK
+    } else {
         EXIT_DIFF
     }
 }
@@ -329,28 +634,96 @@ pub fn status(registry: &Path, verbose: bool) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value as Json;
+
+    fn fixture_dir() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("comparison")
+            .join("fixtures")
+    }
 
     #[test]
-    fn strip_jsonc_drops_comments_and_trailing_commas() {
-        let raw = "{\n  // 注释\n  \"a\": 1,\n  \"b\": [1, 2,],\n}";
-        let parsed: serde_json::Value = serde_json::from_str(&strip_jsonc(raw)).unwrap();
-        assert_eq!(parsed["a"], 1);
-        assert_eq!(parsed["b"][1], 2);
+    fn strip_jsonc_handles_strings_and_escapes() {
+        let raw = "{\n  // 注释\n  \"url\": \"https://example.com/a\",\n  \"q\": \"a\\\"b\",\n}";
+        let out = strip_jsonc(raw).unwrap();
+        let parsed: Json = serde_json::from_str(&out).unwrap();
+        assert_eq!(parsed["url"], "https://example.com/a");
+        assert_eq!(parsed["q"], "a\"b");
     }
 
     #[test]
     fn file_name_family_pairs() {
         assert_eq!(family(ext_of("opencode.jsonc")), "json");
-        assert_eq!(family(ext_of("opencode.json")), "json");
         assert_eq!(family(ext_of("config.yml")), "yaml");
         assert_eq!(stem_of("opencode.jsonc"), "opencode");
     }
 
     #[test]
-    fn config_ext_whitelist() {
-        assert!(is_config_ext("jsonc"));
-        assert!(is_config_ext("toml"));
-        assert!(!is_config_ext("db"));
-        assert!(!is_config_ext("md"));
+    fn fixtures_match_expectations() {
+        let dir = fixture_dir();
+        let raw = std::fs::read_to_string(dir.join("cases.json")).unwrap();
+        let doc: Json = serde_json::from_str(&raw).unwrap();
+        let cases = doc.get("cases").and_then(|v| v.as_array()).unwrap();
+        assert!(!cases.is_empty());
+
+        for case in cases {
+            let id = case.get("id").and_then(|v| v.as_str()).unwrap();
+            let reg_rel = case.get("registry").and_then(|v| v.as_str()).unwrap();
+            let reg_name = Path::new(reg_rel)
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned();
+            let reg_data = std::fs::read_to_string(dir.join(reg_rel)).unwrap();
+
+            let local_rel = case.get("local").and_then(|v| v.as_str());
+            let local_exists = case
+                .get("localExists")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true);
+            let (local_name, local_data) = match local_rel {
+                Some(rel) => {
+                    let name = Path::new(rel)
+                        .file_name()
+                        .unwrap()
+                        .to_string_lossy()
+                        .into_owned();
+                    (name, Some(std::fs::read_to_string(dir.join(rel)).unwrap()))
+                }
+                None => (String::new(), None),
+            };
+            let local_ref = if local_exists {
+                local_data.as_deref()
+            } else {
+                None
+            };
+
+            let res = compare_config(&reg_name, &reg_data, &local_name, local_ref);
+
+            let want_status = case.get("status").and_then(|v| v.as_str()).unwrap();
+            assert_eq!(res.status, want_status, "case {id}");
+            let want_paths: Vec<String> = case
+                .get("diffPaths")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default();
+            assert_eq!(res.diff_paths, want_paths, "case {id}");
+            let expect_reason = case
+                .get("expectReason")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            assert_eq!(!res.reason.is_empty(), expect_reason, "case {id}");
+            assert_eq!(
+                counts_as_issue(&res.status),
+                matches!(want_status, "diff" | "missing" | "unknown"),
+                "case {id}"
+            );
+        }
     }
 }

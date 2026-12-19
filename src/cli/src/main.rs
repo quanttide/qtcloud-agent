@@ -34,6 +34,9 @@ enum RegistryCommand {
         /// 逐个列出本地自定义文件
         #[arg(long)]
         verbose: bool,
+        /// 输出机器可读 JSON
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -103,9 +106,11 @@ const ALL: [&str; 4] = ["dsh", "pi", "opencode", "hermes"];
 fn main() {
     let code = match Cli::parse().command {
         Command::Registry(cmd) => match cmd {
-            RegistryCommand::Status { path, verbose } => {
-                registry::status(&registry_path(path), verbose)
-            }
+            RegistryCommand::Status {
+                path,
+                verbose,
+                json,
+            } => registry::status(&registry_path(path), verbose, json),
         },
         Command::Session(cmd) => match cmd {
             SessionCommand::List {

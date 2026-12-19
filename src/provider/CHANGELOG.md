@@ -8,6 +8,9 @@
 
 ### 变更
 
+- 配置对照按 `comparison/SPEC.md` 收紧：说明文档与其他资产不再计入差异（`skip`），解析失败判 `unknown` 并带原因，YAML 按结构比较，JSONC 识别感知字符串与转义，问题数改为按文件计，响应新增 `diffPaths` 与 `reason`
+- 新增 `comparison/` 规范与跨语言夹具，provider 测试直接读取夹具
+- 依赖新增 `gopkg.in/yaml.v3` v3.0.1，改用 `yaml.Node` 读取原始标量，不用库的类型推断
 - 技能目录口径归一：正本在语境仓 `data/context/profile/skills`，档案仓 `default/skills` 只留指路；provider 的 `/skills` 读同步后的桶内投影
 
 ## [0.1.1] - 2026-12-14

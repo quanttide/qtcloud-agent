@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- `registry status --json`：输出与 provider 同形状的机器可读报告
+- `comparison/` 夹具一致性测试，与 provider 读同一份 `cases.json`
+
+### Changed
+
+- `registry status` 按 `comparison/SPEC.md` 与 provider 对齐：文档跳过、YAML 结构比较、解析失败判 `unknown` 并带原因、问题数按文件计、输出差异路径
+- 不再汇总「本地自定义文件」；新增 `saphyr` 依赖（YAML 1.2）
+
 ## [0.1.0-alpha.1] - 2026-11-20
 
 首个 alpha。命令面围绕「会话取用」与「注册中心对照」两件事，其余历史命令已删。
