@@ -49,7 +49,7 @@ qtcloud-agent session audit <目录> --json
 
 ### `qtcloud-agent registry status` — 对照注册中心与本机配置
 
-遍历注册中心（默认 `data/profile/default/agents`，可用 `--path` 或环境变量 `QTCLOUD_AGENT_REGISTRY` 覆盖）下的每个 agent 目录，与本机配置（`~/.config/zed`、`~/.config/opencode`、`~/.hermes`）逐文件比对。语义以 `comparison/SPEC.md` 为准，与 provider 共用同一套夹具。
+遍历注册中心（默认 `data/profile/default/agents`，可用 `--path` 或环境变量 `QTCLOUD_AGENT_REGISTRY` 覆盖）下的每个 agent 目录，与本机配置（`~/.config/zed`、`~/.config/opencode`、`~/.hermes`）逐文件比对。语义以 `tests/SPEC.md` 为准，与 provider 共用同一套夹具。
 
 - 只有 `.json`、`.jsonc`、`.yaml`、`.yml` 参与对照；说明文档和其他资产记为 `skip`，不计入问题数；
 - 文件名对齐：同名优先，其次同 stem 同族（`.json`/`.jsonc` 一族，`.yaml`/`.yml` 一族）；

@@ -5,7 +5,7 @@
 ## 结构
 
 ```text
-comparison/
+tests/
 ├── SPEC.md
 ├── README.md
 └── fixtures/

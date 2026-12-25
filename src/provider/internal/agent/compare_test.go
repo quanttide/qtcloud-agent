@@ -20,7 +20,7 @@ type fixtureCase struct {
 
 func fixtureDir(t *testing.T) string {
 	t.Helper()
-	return filepath.Join("..", "..", "..", "..", "comparison", "fixtures")
+	return filepath.Join("..", "..", "..", "..", "tests", "fixtures")
 }
 
 func TestCompareConfigFixtures(t *testing.T) {

@@ -11,7 +11,7 @@
 | `GET` | `/sessions` | DSH 会话清单（按工作区分组） |
 | `GET` | `/healthz` | 健康检查 |
 
-对照语义（状态、YAML 与 JSONC 规范化、差异路径）见 [comparison/SPEC.md](../../comparison/SPEC.md)。
+对照语义（状态、YAML 与 JSONC 规范化、差异路径）见 [tests/SPEC.md](../../tests/SPEC.md)。
 
 ## 鉴权
 
@@ -69,4 +69,4 @@ curl -H 'X-Qtcloud-Agent-Token: dev-token' -H 'X-Qtcloud-Tenant: default' localh
 go test ./... -count=1
 ```
 
-对照相关测试读取仓根的 `comparison/fixtures`，与 CLI 共用同一批案例。
+对照相关测试读取仓根的 `tests/fixtures`，与 CLI 共用同一批案例。
