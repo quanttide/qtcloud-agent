@@ -6,7 +6,7 @@
 
 ### Added
 
-- 2026-12-30：新增 `docs/README.md` 分区「成员使用 `lite-guide/`」并同步 `docs/ROADMAP.md`、`docs/TODO.md`、`docs/dev-guide/scope-boundaries.md`、`docs/intro/index.md`：补齐第七个 scope `src/lite`（组织成员使用托管运行时的轻量入口）的文档规划（成员使用指南移 `v0.1.4` 批）。
+- 2026-12-30：`docs/README.md` 分区表新增「成员使用 `lite-guide/`」行，并同步 `docs/ROADMAP.md`、`docs/TODO.md`、`docs/dev-guide/scope-boundaries.md`、`docs/intro/index.md`：补齐第七个 scope `src/lite`（组织成员使用托管运行时的轻量入口）的文档规划（成员使用指南移 `v0.1.4` 批）。
 - 2026-12-30：全局规划按市场意图复评重排（文档批次与实现批对齐）：`v0.1.2` 地基批只写已实现对应章节（身份与显式租户、任务模型与回读验收契约、探针与指标）并写明旧只读接口已下线，不提前建五组接口空骨架；五组接口正式章节与接入指南移到 `v0.1.3`；配额与用量、审计、组织管理员指南移 `v0.1.4`；`v0.1.5` 收口五块。`docs/dev-guide` 与根 `CONTRIBUTING` 的租户时序改为“全部接口 `v0.1.2` 起强制显式租户头，默认租户与旧只读接口同批移除”。
 - 2026-12-30：新增 `docs/intro/index.md`（产品介绍）：按智能体云市场意图写定位——组织把散在个人电脑上的智能体经验变成资产，按组织发放的托管运行时实例是售卖单元，控制面提供租户隔离、身份、配额、档案分发、任务验收与回读与会话审计；并写清边界、角色与云原生基线；`docs/README.md` 分区表与入口同步。
 - 2026-12-30：新增 `docs/dev-guide/`（`index.md`、`cloud-native.md`、`scope-boundaries.md`）：按云原生原则列出需丢弃的设计与替代做法（直读本机配置、本地文件任务状态、一次性同步与可变桶目录、pane 进公共契约、缺省租户与静态令牌、发布流水线跑 terraform、单一 healthz、NAS 作运行时状态），以及各 scope 边界、任务模型与回读验收契约；`docs/README.md` 分区表与入口同步。
