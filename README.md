@@ -4,7 +4,7 @@
 
 ## 定位
 
-托管运行时是被托管部署的 agent harness 实例（pi、hermes、dsh 等），按组织发放，带模型配额、组织档案（agents、skills、loops、prompts）与会话归档，是可对外售卖的单元。控制面负责组织档案正本投影到运行时、实例发放与状态、任务分发与验收台账、会话归档与审计。CLI 是运维客户端，双模：本地模式直读本机，远程模式指向控制面；CLI 不是执行器。Studio 是组织管理看板。herdr 只是本地执行后端之一（开发期用），不进云端运行时。
+托管运行时是被托管部署的 agent harness 实例（pi、hermes、dsh 等），按组织发放，带模型配额、组织档案（agents、skills、loops、prompts）与会话归档，是可对外售卖的单元。控制面负责组织档案正本投影到运行时、实例发放与状态、任务分发与验收台账、会话归档与审计。CLI 是运维客户端，双模：本地模式仅开发诊断，远程模式指向控制面；CLI 不是执行器。Studio 是组织管理看板。Lite 是组织成员使用托管运行时的轻量入口。herdr 只是本地执行后端之一（开发期用），不进云端运行时。
 
 ## 版本规划
 
@@ -18,6 +18,7 @@
 | studio | `src/studio/` | [ROADMAP](src/studio/ROADMAP.md) | [TODO](src/studio/TODO.md) | 组织管理看板（Flutter） |
 | cli | `src/cli/` | [ROADMAP](src/cli/ROADMAP.md) | [TODO](src/cli/TODO.md) | 运维客户端（Rust），双模 |
 | site | `src/site/` | [ROADMAP](src/site/ROADMAP.md) | [TODO](src/site/TODO.md) | 对外介绍单页（React + Vite） |
+| lite | `src/lite/` | [ROADMAP](src/lite/ROADMAP.md) | [TODO](src/lite/TODO.md) | 组织成员使用托管运行时的轻量入口（React + Vite，规划中） |
 | docs | `docs/` | [ROADMAP](docs/ROADMAP.md) | [TODO](docs/TODO.md) | 文档随应用交付，不单独打 tag |
 | tests | `tests/` | [ROADMAP](tests/ROADMAP.md) | [TODO](tests/TODO.md) | 跨端验收，不单独打 tag |
 
