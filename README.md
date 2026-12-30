@@ -1,8 +1,26 @@
 # qtcloud-agent
 
-量潮智能体云 — 会话取用与注册中心对照 CLI（Rust）。
+量潮智能体云：**控制面 + 托管运行时**。
 
-## 命令
+## 定位
+
+托管运行时是被托管部署的 agent harness 实例（pi、hermes、dsh 等），按组织发放，带模型配额、组织档案（agents、skills、loops、prompts）与会话归档，是可对外售卖的单元。控制面负责组织档案正本投影到运行时、实例发放与状态、任务分发与验收台账、会话归档与审计。CLI 是运维客户端，双模：本地模式直读本机，远程模式指向控制面；CLI 不是执行器。Studio 是组织管理看板。herdr 只是本地执行后端之一（开发期用），不进云端运行时。
+
+## 版本规划
+
+- 根索引：[ROADMAP.md](ROADMAP.md)（业务定位与正式版索引）· [TODO.md](TODO.md)（预发布版本索引）· [STATUS.md](STATUS.md)（当前状态）
+- 固定规则与文档分工见 [CONTRIBUTING.md](CONTRIBUTING.md)；AI 维护特殊文件的规则见 [AGENTS.md](AGENTS.md)。
+- 规划中的版本号均为建议，实际发版与 tag 由人工确认。
+
+| scope | 位置 | 正式版规划 | 预发布计划 | 说明 |
+| :-- | :-- | :-- | :-- | :-- |
+| provider | `src/provider/` | [ROADMAP](src/provider/ROADMAP.md) | [TODO](src/provider/TODO.md) | 控制面服务端（Go） |
+| studio | `src/studio/` | [ROADMAP](src/studio/ROADMAP.md) | [TODO](src/studio/TODO.md) | 组织管理看板（Flutter） |
+| cli | `src/cli/` | [ROADMAP](src/cli/ROADMAP.md) | [TODO](src/cli/TODO.md) | 运维客户端（Rust），双模 |
+| docs | `docs/` | [ROADMAP](docs/ROADMAP.md) | [TODO](docs/TODO.md) | 文档随应用交付，不单独打 tag |
+| tests | `tests/` | [ROADMAP](tests/ROADMAP.md) | [TODO](tests/TODO.md) | 跨端验收，不单独打 tag |
+
+## CLI 命令（本地模式）
 
 ### `qtcloud-agent session list` — 列出会话
 

@@ -1,0 +1,9 @@
+# docs CHANGELOG
+
+本文件记录 `docs` scope 的文档变更。文档内容随应用版本交付，不单独打 tag，`CHANGELOG` 记文档变更、不记版本号发布。当前状态与版本事实见根 [STATUS.md](../STATUS.md)。
+
+## [Unreleased]
+
+### Added
+
+- 2026-12-30：建立 `docs` 独立 scope，配齐 `README.md` / `ROADMAP.md` / `TODO.md` / `CHANGELOG.md`，登记内容范围：控制面云 API 参考（runtimes、tasks、agents、skills、sessions 五组）、托管运行时接入指南、CLI 双模使用说明、组织管理员指南。文档正文尚未建稿。
