@@ -1,13 +1,14 @@
 # 智能体云文档
 
-本目录是 qtcloud-agent 的文档集合，面向集成方、运行时维护者、运维与组织管理员。文档随应用交付，不单独打 tag；文档正文尚未建稿，分区内容范围先登记为规划。
+本目录是 qtcloud-agent 的文档集合，面向集成方、运行时维护者、运维、组织管理员与开发者。文档随应用交付，不单独打 tag；除开发指南已建稿外，其余分区内容范围先登记为规划。
 
 | 分区 | 回答什么 | 主要读者 | 内容范围 |
 | :-- | :-- | :-- | :-- |
 | API 参考 `api-references/` | 控制面云 API 契约 | 集成方 | 控制面云 API 参考五组：runtimes、tasks、agents、skills、sessions |
 | 运行时接入 `runtime-guide/` | 托管运行时怎么接入控制面 | 运行时维护者 | 托管运行时接入指南（组织档案投影、实例发放、任务派发与回读验收） |
-| CLI 使用 `cli/` | CLI 双模怎么用 | 运维与自动化 | CLI 双模使用说明（本地模式直读本机、远程模式指向控制面） |
+| CLI 使用 `cli/` | CLI 双模怎么用 | 运维与自动化 | CLI 双模使用说明（本地模式仅开发诊断、远程模式指向控制面） |
 | 组织管理员 `admin-guide/` | 组织管理员怎么看本组织 | 组织管理员 | 组织管理员指南（看板视图、实例、任务与验收台账、会话归档） |
+| 开发指南 `dev-guide/` | 为什么这样分、哪些设计已丢弃、scope 边界与任务契约是什么 | 开发者与 agent | [开发指南入口](dev-guide/index.md)：[云原生设计基线](dev-guide/cloud-native.md)、[scope 边界与任务契约](dev-guide/scope-boundaries.md) |
 
 ## docs scope
 
@@ -24,5 +25,5 @@
 
 - 正式版业务定位与规划见根 [ROADMAP.md](../ROADMAP.md)，预发布计划见 [TODO.md](../TODO.md)。
 - 当前版本、已有 tag 与已知缺口只写在 [STATUS.md](../STATUS.md)。
-- 长期固定规则见 [CONTRIBUTING.md](../CONTRIBUTING.md)；AI 维护特殊文件的规则见 [AGENTS.md](../AGENTS.md)。
+- 长期固定规则见 [CONTRIBUTING.md](../CONTRIBUTING.md)；云原生设计基线见 [dev-guide/cloud-native.md](dev-guide/cloud-native.md)；AI 维护特殊文件的规则见 [AGENTS.md](../AGENTS.md)。
 - 文档若描述尚未上线的目标设计，在开头写明状态；API 参考中尚未合入的接口单列「规划中」，不得当作可调用契约。
