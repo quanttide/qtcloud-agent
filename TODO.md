@@ -1,6 +1,6 @@
 # qtcloud-agent TODO（版本计划入口）
 
-> 规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。当前版本与线上事实见 [STATUS.md](STATUS.md)。本文件只做**各 scope 版本计划入口**：v0.1 渐进线逐批推进到 v0.2 收口，批次、任务与出口判据写在各 scope TODO；根目录不复制任务清单与批次细节。
+> 规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。当前版本与线上事实见 [STATUS.md](STATUS.md)。本文件只做**各 scope 版本计划入口**：v0.1 渐进线逐批落地（地基 → 单组织最早最小可售闭环 → 配额与用量及组织治理 → 客户端与交付面收口），v0.2 首个正式版冻结可售契约；批次、任务与出口判据写在各 scope TODO；根目录不复制任务清单与批次细节。
 
 ## 各 scope 入口
 
