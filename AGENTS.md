@@ -14,7 +14,7 @@
 | `README.md` | 项目介绍、入口、目录与文档导航 | 状态细节、任务清单 |
 | `AGENTS.md` | AI 维护特殊文件的规则 | 产品规划、项目现状 |
 
-五个 scope（`src/cli`、`src/provider`、`src/studio`、`docs/`、`tests/`）的现状统一写在根 `STATUS.md`，不按 scope 拆 STATUS 文件。
+六个 scope（`src/cli`、`src/provider`、`src/studio`、`src/site`、`docs/`、`tests/`）的现状统一写在根 `STATUS.md`，不按 scope 拆 STATUS 文件。
 
 ## 写作与更新规则
 

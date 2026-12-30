@@ -1,32 +1,25 @@
-# React + TypeScript + Vite
+# 量潮智能体云介绍站（`src/site/`）
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+qtcloud-agent 的对外介绍单页（React + Vite 静态站）。它向访问者说明量潮智能体云是什么、解决什么问题、由哪几部分组成；代码与文案在本目录，构建产物经 `site/*` tag 触发部署流水线发布。
 
-Currently, two official plugins are available:
+## scope
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+`site` 是与 `src/<端>` 并列的独立 scope，维护自己的特殊文件：
 
-## React Compiler
+- [README.md](README.md)（本页）— scope 入口
+- [ROADMAP.md](ROADMAP.md) — 正式版规划与读者价值
+- [TODO.md](TODO.md) — 预发布批次与页面任务
+- [CHANGELOG.md](CHANGELOG.md) — 变更记录与发布证据
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+规划口径见根 [ROADMAP.md](../../ROADMAP.md) 与 [TODO.md](../../TODO.md)，当前事实见 [STATUS.md](../../STATUS.md)，固定规则见 [CONTRIBUTING.md](../../CONTRIBUTING.md)。
 
-## Expanding the Oxlint configuration
+## 工程闸门
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cd src/site && npm run lint && npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## 其他口径
+
+- 站点只做对外介绍，不承载看板、管理入口或任务执行；看板归 Studio，运维归 CLI，控制面归 provider。
+- 当前版本、已有 tag 与已知缺口只写在根 [STATUS.md](../../STATUS.md)；已发布变更见 [CHANGELOG.md](CHANGELOG.md)。

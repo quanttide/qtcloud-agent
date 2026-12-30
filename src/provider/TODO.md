@@ -36,8 +36,8 @@
 
 范围：
 
-- 控制面读面：`/runtimes`（托管实例清单与状态）与 `/tasks`（任务台账与验收结论）。
-- 租户与身份校验：请求按 `X-Qtcloud-Tenant` 解析组织（单组织可省，多组织缺头 400 `tenant_required`，跨组织 403）；用户凭据本地验签身份云 RS256 JWT，服务间调用用身份云服务账号（`client_credentials`）签发的服务 JWT（scope `agent:provider`、audience `qtcloud-agent`）；未配置凭据回 503 `service_unavailable`，令牌不符回 401 `unauthorized`。
+- 控制面读面：`/runtimes`（托管实例清单与状态）、`/tasks`（任务台账与验收结论）与 `/skills` 补齐（技能清单补来源与版本钉）。
+- 租户与身份校验：请求按 `X-Qtcloud-Tenant` 解析组织（单组织可省，多组织缺头 400 `tenant_required`，跨组织 403）；用户凭据本地验签身份云 RS256 JWT，服务间调用用身份云服务账号（`client_credentials`）签发的服务 JWT（scope `agent:provider`、audience `qtcloud-agent`）；未配置凭据回 503 `service_unavailable`，令牌不符回 401 `unauthorized`；旧过渡令牌 `X-Qtcloud-Agent-Token` 在本批退出。
 - 任务模型（字段最小集）：
 
 | 字段 | 含义 |
@@ -60,7 +60,7 @@
 
 ### v0.2.0-alpha.3 范围与出口判据
 
-范围：接第一个托管运行时（qtcloud-pi 是托管 pi 的现成实例）——实例发放与状态记录；组织档案正本投影到实例（agents、skills、loops、prompts）；任务派发到托管实例并回读验收；模型配额与会话归档读面。
+范围：接第一个托管运行时（qtcloud-pi 是托管 pi 的现成实例）——实例发放与状态记录；组织档案正本投影到实例（agents、skills、loops、prompts，含桶根 `metadata.json` 结构与 loops、prompts 投影）；任务派发到托管实例并回读验收；模型配额与会话归档读面。
 
 出口判据：派发回执含 runtime id；验收结论由控制面回读给出；跨组织访问被拒；会话归档可查、敏感串审计命中即失败；`go test ./... -count=1` 全绿；发布并线上回读。
 
@@ -77,6 +77,16 @@
 ### v0.2.0 晋级门槛
 
 业务结果成立 / 契约冻结 / 安全隐私 / 版本事实一致 / 用户发令。
+
+## 0.x 悬挂项（来自 v0.1.2 未闭合）
+
+v0.1.2 只有预发布 tag `provider/v0.1.2-alpha.1`，未发正式版；旧规划项逐条列事实与去向：
+
+- **桶内投影只落了一半**：只落地 `<tenant>/agents` 与 `<tenant>/skills`；`metadata.json`、`loops`、`prompts` 未落（证据：全仓无 `metadata.json`，代码只读 `<tenant>/agents` 与 `<tenant>/skills`）。去向：并入 `v0.2.0-alpha.3` 的组织档案投影（补齐 `metadata.json`、loops、prompts）。
+- **技能清单缺项**：返回名称与说明（`SKILL.md` frontmatter 的 `description`），缺来源与版本钉（证据：`src/provider/internal/skill/handler.go` 的 `Item` 仅 `Name`/`Description`）。去向：并入 `v0.2.0-alpha.2` 的 `/skills` 补齐。
+- **线上回读未做**：服务尚未运营，无线上回读记录（证据：`src/provider/CHANGELOG.md` 最新条目为 `0.1.2-alpha.1`，STATUS 无运营记录）。去向：并入 `v0.2.0-alpha.2` 发布并线上回读验收。
+- **过渡令牌未退出**：`X-Qtcloud-Agent-Token` 在配置 `QTCLOUD_AGENT_TOKEN` 时仍被接受，旧规划写的「仅作过渡」未收口。去向：并入 `v0.2.0-alpha.2` 的租户与身份校验（本批退出过渡令牌）。
+- **Studio 接入顺延**：旧规划「接入放到 provider 版本之后」至今未做，Studio 仍直读本地文件。去向：已顺延到 `v0.2.0-beta.1`（Studio 看板接 `/tasks` 与 `/runtimes`）。
 
 ## 非目标
 

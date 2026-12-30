@@ -29,6 +29,7 @@ qtcloud-agent 是**智能体云**：由**控制面**与**托管运行时**组成
 - [provider 正式版规划](src/provider/ROADMAP.md)
 - [studio 正式版规划](src/studio/ROADMAP.md)
 - [cli 正式版规划](src/cli/ROADMAP.md)
+- [site 正式版规划](src/site/ROADMAP.md)
 
 支撑 scope（不单独发版，随应用交付）：
 

@@ -28,6 +28,9 @@
 - [ ] **组织管理看板骨架**：三视图（实例、任务、验收台账）与会话归档入口、组织切换；只展示本组织数据，不暴露编辑写入入口。
   - 对应位置：`src/studio/lib/main.dart` 与 `src/studio/lib/` 新视图
   - 可跑验收：`cd src/studio && flutter analyze && flutter test` 覆盖三视图导航、空态与组织切换用例。
+- [ ] **0.1 线 Unreleased 改动随本批收口**：`src/studio/CHANGELOG.md` 的 `[Unreleased]`（hermes 配置目录对齐，commit `287389a`）未进任何 `studio/*` tag，不再单独打 0.1.x tag，随本批一并交付结清。
+  - 对应位置：`src/studio/CHANGELOG.md`
+  - 可跑验收：`export PATH=$HOME/flutter/bin:$PATH; cd src/studio && flutter analyze && flutter test` 全绿；`src/studio/CHANGELOG.md` 该条归入本批交付记录，`git tag -l 'studio/*'` 无新增。
 - [ ] **工程闸门与版本边界**：`flutter analyze`、`flutter test` 全绿；`src/studio/pubspec.yaml` 版本字段与 tag 不动，由用户确认后另轮处理。
   - 对应位置：`src/studio/CHANGELOG.md`
   - 可跑验收：`export PATH=$HOME/flutter/bin:$PATH; cd src/studio && flutter analyze && flutter test` 全绿；`git diff --stat` 不含 `pubspec.yaml` 版本字段。

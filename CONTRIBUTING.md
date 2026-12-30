@@ -8,7 +8,7 @@
 - **TODO 只写预发布**：按 `v<目标正式版>-alpha.N → alpha.N → beta.1 → rc.1 → v<目标正式版>` 排版本号；只把当前 alpha 段写成可勾选任务（每条带对应位置与可跑验收），后续段只写范围与出口判据；不重列已发布历史（历史见各 scope `CHANGELOG.md`）。
 - **STATUS 只写现状**：各端当前磁盘版本、已有 tag、已知缺口集中写在仓根 `STATUS.md`。ROADMAP/TODO 不写现状，只链接它；STATUS 不写未来计划。
 - **根目录只引用，不复制**：根 `ROADMAP.md`、根 `TODO.md` 只做应用级索引，指向各 scope（`src/<端>`、`docs/`、`tests/`）的 ROADMAP/TODO。
-- **五个 scope 并列**：`src/cli`、`src/provider`、`src/studio`、`docs/`、`tests/` 各自维护 README、ROADMAP、TODO、CHANGELOG；docs 随应用交付，不单独打 tag，CHANGELOG 记文档变更；tests 只放跨端验收，不重复端内单测。
+- **六个 scope 并列**：`src/cli`、`src/provider`、`src/studio`、`src/site`、`docs/`、`tests/` 各自维护 README、ROADMAP、TODO、CHANGELOG；site 走自己的 `site/*` tag 线；docs 随应用交付，不单独打 tag，CHANGELOG 记文档变更；tests 只放跨端验收，不重复端内单测。
 - **批次名只用版本号**：`v0.2.0-alpha.1` 等，不用 T1/T2 或自造阶段编号。
 - **范围收窄时先改规划**：每个正式版只装一件可被使用者感知的业务结果；未建成的环节拆到下一正式版。
 - **每条需求标注来源**：`现状`（今天真实发生，只作约束与问题背景，不当规格）/ `目标`（本版要达成）/ `推测`（待验证假设）。
@@ -41,6 +41,7 @@
 - cli：`cd src/cli && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test`；版本与变更校验脚本 `scripts/validate-changelog.sh` 与 `scripts/validate-version.sh <tag-ref>`。
 - provider：`cd src/provider && gofmt -l .`（无输出）、`go vet ./...`、`go test ./... -count=1`。
 - studio：`export PATH=$HOME/flutter/bin:$PATH; cd src/studio && flutter analyze && flutter test`。
+- site：`cd src/site && npm run lint && npm run build`。
 - 提交推送按仓族三层（子模块 → 父仓 → 根仓）逐层执行；根仓只 `git add` 自己那条路径；提交前核对全量暂存清单，只提交本次相关路径。
 
 ## 5. 规划与记录

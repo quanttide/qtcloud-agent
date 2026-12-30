@@ -17,6 +17,7 @@
 | provider | `src/provider/` | [ROADMAP](src/provider/ROADMAP.md) | [TODO](src/provider/TODO.md) | 控制面服务端（Go） |
 | studio | `src/studio/` | [ROADMAP](src/studio/ROADMAP.md) | [TODO](src/studio/TODO.md) | 组织管理看板（Flutter） |
 | cli | `src/cli/` | [ROADMAP](src/cli/ROADMAP.md) | [TODO](src/cli/TODO.md) | 运维客户端（Rust），双模 |
+| site | `src/site/` | [ROADMAP](src/site/ROADMAP.md) | [TODO](src/site/TODO.md) | 对外介绍单页（React + Vite） |
 | docs | `docs/` | [ROADMAP](docs/ROADMAP.md) | [TODO](docs/TODO.md) | 文档随应用交付，不单独打 tag |
 | tests | `tests/` | [ROADMAP](tests/ROADMAP.md) | [TODO](tests/TODO.md) | 跨端验收，不单独打 tag |
 
