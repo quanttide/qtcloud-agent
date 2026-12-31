@@ -1,15 +1,20 @@
-# 配置对照夹具
+# tests
 
-`SPEC.md` 是语义规范，本目录是 CLI 与 provider 共用的输入与预期。
+qtcloud-agent 的**跨端验收** scope：控制面可售契约、CLI 双模行为、Studio 关键流程、Lite 直接对话关键流程与云原生反例，都由这里一条命令跑完。只放跨端验收，不重复端内单测。正式版规划见 [ROADMAP.md](ROADMAP.md)，待交付批次见 [TODO.md](TODO.md)，当前事实见根 [STATUS.md](../STATUS.md)。
 
-## 结构
+## 现有夹具（配置对照）
+
+`SPEC.md` 是语义规范，`fixtures/` 是 CLI 与 provider 共用的输入与预期；原样保留（provider 旧只读对照接口已下线，夹具在 CLI 侧不回归）。
 
 ```text
 tests/
 ├── SPEC.md
 ├── README.md
+├── ROADMAP.md
+├── TODO.md
+├── CHANGELOG.md
 └── fixtures/
-    ├── cases.json      # 案例清单与预期
+    ├── cases.json      # 案例清单与预期（32 条）
     ├── json/           # JSON 案例
     ├── jsonc/          # JSONC 案例
     ├── yaml/           # YAML 案例
@@ -18,20 +23,14 @@ tests/
     └── ...
 ```
 
-每个案例目录放 `registry.<ext>` 与 `local.<ext>`；`local` 缺失表示本机没有该文件。
-
-## 新增案例
-
-1. 在 `fixtures/<分组>/<案例>/` 放两侧文件；
-2. 在 `fixtures/cases.json` 追加一条，写清 `status`、`diffPaths`、是否应有原因；
-3. 两边测试会同时读取，不用分别维护清单。
+每个案例目录放 `registry.<ext>` 与 `local.<ext>`；`local` 缺失表示本机没有该文件。新增案例：在 `fixtures/<分组>/<案例>/` 放两侧文件，在 `fixtures/cases.json` 追加一条（写清 `status`、`diffPaths`、是否应有原因）。
 
 ## 运行
 
 ```bash
-# provider
-go test ./internal/agent -run TestCompareConfigFixtures
+# 夹具（CLI 侧）
+cd src/cli && cargo test fixtures_match_expectations
 
-# CLI
-cargo test fixtures_match_expectations
+# 跨端控制面验收（v0.1.2 批起交付）
+bash tests/accept-control-plane.sh
 ```
