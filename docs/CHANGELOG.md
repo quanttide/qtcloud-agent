@@ -6,6 +6,7 @@
 
 ### Added
 
+- 2026-12-30：租户维度暂不做（用户定）——`v0.1` 控制面按单组织运行，不要求也不校验 `X-Qtcloud-Tenant`；租户隔离/多租户移出 v0.1，待验收后重排。身份与凭据、旧只读接口下线、旧静态令牌退出仍留 `v0.1.2`；失败码由「缺租户头 400 / 跨组织 403 / 无凭据 503 / 令牌不符 401」改为「无凭据 503 / 令牌不符 401」；跨端验收的租户矩阵改为凭据矩阵。同步改写：根 `ROADMAP.md`、`CONTRIBUTING.md`、`src/provider`、`src/cli`、`src/studio`、`src/lite`、`docs/TODO.md`、`docs/ROADMAP.md`、`docs/dev-guide/`（`index.md`、`scope-boundaries.md`、`cloud-native.md` 第 5 节）、`docs/intro/index.md`、`tests/ROADMAP.md`、`tests/TODO.md`。
 - 2026-12-30：Lite 规划定位收紧为**直接对话端**（用户定）：组织成员打开页面就与本组织的托管实例直接对话（多轮续聊、会话由控制面归档、失败直给），去掉实例列表管理、配额用量视图、验收台账、审计等管理功能；`src/lite/` 四件套、根 README/ROADMAP/CONTRIBUTING、`docs/README.md`、`docs/ROADMAP.md`、`docs/TODO.md`、`docs/dev-guide/`、`docs/intro/index.md` 与 `tests/` 规划同步改写；「成员使用」改名「成员对话使用指南」。
 - 2026-12-30：`docs/README.md` 分区表新增「成员使用 `lite-guide/`」行，并同步 `docs/ROADMAP.md`、`docs/TODO.md`、`docs/dev-guide/scope-boundaries.md`、`docs/intro/index.md`：补齐第七个 scope `src/lite`（组织成员使用托管运行时的轻量入口）的文档规划（成员使用指南移 `v0.1.4` 批）。
 - 2026-12-30：全局规划按市场意图复评重排（文档批次与实现批对齐）：`v0.1.2` 地基批只写已实现对应章节（身份与显式租户、任务模型与回读验收契约、探针与指标）并写明旧只读接口已下线，不提前建五组接口空骨架；五组接口正式章节与接入指南移到 `v0.1.3`；配额与用量、审计、组织管理员指南移 `v0.1.4`；`v0.1.5` 收口五块。`docs/dev-guide` 与根 `CONTRIBUTING` 的租户时序改为“全部接口 `v0.1.2` 起强制显式租户头，默认租户与旧只读接口同批移除”。

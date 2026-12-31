@@ -13,8 +13,8 @@ v0.1 还没定稿：看板按 v0.1.2 先止血（修崩溃、脱本地直读）�
 | 批次 | 范围 | 出口判据 |
 | :-- | :-- | :-- |
 | `v0.1.2`（当前段，尚未定稿） | 止血：修 Web 运行时崩在 `Platform._environment`；数据访问改为只经 API 的可替换接口（去掉 `dart:io` 直读本地文件，本批先接只读占位/健康检查，不拿夹具数据演三视图）；收 `[Unreleased]` 的 hermes 配置目录修复；发布流水线拆离基础设施变更 | `flutter analyze`、`flutter test` 全绿；`flutter build web --release` 通过；`grep Platform.environment src/studio/lib` 无命中；`grep dart:io src/studio/lib/repositories` 无命中；`deploy-studio.yml` 无 `terraform apply` 与 `placeholder`；界面不以夹具数据冒充实例与任务 |
-| `v0.1.3` | 数据层按控制面查询面（`/runtimes`、`/tasks`、`/agents`、`/skills`、`/sessions`）契约适配，强制显式 `X-Qtcloud-Tenant`、按身份云 JWT 取凭据；接第一个托管实例（qtcloud-pi）的真实读面 | 契约夹具按失败码断言（缺租户头 400、跨组织 403、无凭据 503、令牌不符 401）；真实实例数据可见；`flutter test` 全绿 |
-| `v0.1.4` | 组织管理看板接真数据：实例、任务、验收账本三视图 + 配额与用量视图 + 组织切换；只展示本组织 | `flutter analyze`、`flutter test` 全绿；本组织可见、跨组织不可见；配额与用量显示；`flutter build web --release` 通过 |
+| `v0.1.3` | 数据层按控制面查询面（`/runtimes`、`/tasks`、`/agents`、`/skills`、`/sessions`）契约适配，按身份云 JWT 取凭据（v0.1 单组织运行，不要求租户头）；接第一个托管实例（qtcloud-pi）的真实读面 | 契约夹具按失败码断言（无凭据 503、令牌不符 401）；真实实例数据可见；`flutter test` 全绿 |
+| `v0.1.4` | 组织管理看板接真数据：实例、任务、验收账本三视图 + 配额与用量视图（v0.1 单组织运行，不做组织切换） | `flutter analyze`、`flutter test` 全绿；数据与当前组织一致；配额与用量显示；`flutter build web --release` 通过 |
 | `v0.1.5` | 看板收口：管理员指南与看板逐项对上；v0.1 看板功能面齐活 | `flutter analyze`、`flutter test`、`flutter build web --release` 全绿；指南与看板一致 |
 | `v0.2.0-rc.1` | 冻结回归，只修阻塞（晋级门槛：仅修阻塞缺陷、不放新功能） | 用户发令后发布 |
 | `v0.2.0` | 首个正式版，契约冻结（晋级门槛：可售契约逐条冻结 + 业务结果成立 / 契约冻结 / 安全隐私 / 版本事实一致 / 用户发令） | 用户发令后切版本与 tag |
@@ -39,15 +39,15 @@ v0.1 还没定稿：看板按 v0.1.2 先止血（修崩溃、脱本地直读）�
 
 ### v0.1.3 范围与出口判据
 
-范围：数据层按 provider 控制面查询面（`/runtimes`、`/tasks`、`/agents`、`/skills`、`/sessions`）契约适配，强制显式带 `X-Qtcloud-Tenant`（单组织也不例外）、按身份云 JWT 取凭据；接 qtcloud-pi 实例的真实读面。
+范围：数据层按 provider 控制面查询面（`/runtimes`、`/tasks`、`/agents`、`/skills`、`/sessions`）契约适配，按身份云 JWT 取凭据（v0.1 单组织运行，不要求租户头）；接 qtcloud-pi 实例的真实读面。
 
-出口判据：契约夹具断言缺租户头 400、跨组织 403、无凭据 503、令牌不符 401；真实实例数据可见；`flutter test` 全绿。
+出口判据：契约夹具断言无凭据 503、令牌不符 401；真实实例数据可见；`flutter test` 全绿。
 
 ### v0.1.4 范围与出口判据
 
-范围：三视图（实例、任务、验收账本）与配额、用量视图接真数据；组织切换；只展示本组织。
+范围：三视图（实例、任务、验收账本）与配额、用量视图接真数据（v0.1 单组织运行，不做组织切换）。
 
-出口判据：`flutter analyze`、`flutter test` 全绿；本组织可见、跨组织不可见；配额与用量显示；`flutter build web --release` 通过。
+出口判据：`flutter analyze`、`flutter test` 全绿；数据与当前组织一致；配额与用量显示；`flutter build web --release` 通过。
 
 ### v0.1.5 范围与出口判据
 
