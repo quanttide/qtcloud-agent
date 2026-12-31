@@ -1,6 +1,6 @@
 [package]
 name = "qtcloud-agent-cli"
-version = "0.1.0-alpha.1"
+version = "0.1.2-alpha.1"
 edition = "2024"
 description = "量潮智能体云命令行工具"
 authors = ["QuantTide <opensource@quanttide.com>"]
