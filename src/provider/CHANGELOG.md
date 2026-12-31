@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.1.2-alpha.2] - 2026-12-30
 
 ### Added
 
