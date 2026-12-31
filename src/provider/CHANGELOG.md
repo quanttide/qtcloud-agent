@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- 任务模型与状态外置账本（`internal/task`）：五态（待派 `pending` / 执行中 `running` / 待回读 `awaiting_review` / 已验收 `accepted` / 失败 `failed`），回执必须带 `runtimeId` / `attemptId` / `leaseId`（缺一被拒），带租约与到期校验、幂等键；账本外置于对象存储 `state/tasks/<id>.json`，文件驱动仅测试夹具
+- 版本化不可变档案包（`internal/archive`）：`metadata.json`（schema、version、digest、文件清单）与 agents / skills / loops / prompts，按 digest（`sha256:`）标识并发布到 `archives/<digest>/`，同 digest 内容不一致被拒；`archives/current.json` 指向当前生效包；控制器对账 `Reconcile` 与最小本地假运行时 `FakeRuntime` 按 digest 拉取并回报在位版本
+- 可观测性基线：`/livez`、`/readyz`（数据源可用且鉴权已配置）、`/metrics`（Prometheus 文本）、结构化 JSON 日志（slog）、链路追踪（`traceparent` 透传 + `X-Trace-Id` 响应头）
+- 独立基础设施 workflow `.github/workflows/infra-provider.yml`（主分支提交 `manifests/terraform/**` 触发，不绑定 `provider/*` tag、不手动触发）
+
+### 变更
+
+- `GET /agents` 改读当前生效档案包（agents 名称、digest、文件数），不再做「注册中心 vs 本机配置对照」；对照能力归 CLI 本地模式 `registry status`
+- `GET /skills` 改读档案包里的 skills，响应带 `source` 与 `version`（来源与版本钉），不再读 `<tenant>/skills` 桶目录
+- `GET /sessions` 改读会话归档正本 `state/sessions/`，不再直读 `sessions/` 工作区目录或 `~/.dsh`
+- 鉴权只认身份云用户 JWT 与服务 JWT；退出 `X-Qtcloud-Agent-Token` / `QTCLOUD_AGENT_TOKEN`；不再要求也不校验 `X-Qtcloud-Tenant`，移除 `QTCLOUD_AGENT_TENANT` 默认租户与租户归属表；未配置公钥回 503、令牌不符回 401
+- 配置移除 `QTCLOUD_AGENT_TOKEN`、`QTCLOUD_AGENT_TENANT`、`DSH_HOME`；`QTCLOUD_AGENT_ROOT` 默认改 `data/agent`
+- `deploy-provider.yml` 只保留质量门禁与镜像构建推送，移除 Terraform apply（拆到 `infra-provider.yml`）
+
 ## [0.1.2-alpha.1] - 2026-12-19
 
 ### Added

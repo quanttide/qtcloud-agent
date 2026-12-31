@@ -1,7 +1,7 @@
-// qtcloud-agent provider：量潮智能体云服务端（注册中心对照 + 技能清单 + 会话清单）
+// qtcloud-agent provider：量潮智能体云控制面（Go）。
 //
-// 路径：GET /agents、GET /skills、GET /sessions、GET /healthz。
-// 数据：agents 与 skills 按租户取用（<tenant>/…），会话按 DSH 数据目录读取。
+// 路径：GET /agents、GET /skills、GET /sessions（读组织档案正本与会话归档正本）、
+// GET /healthz、GET /livez、GET /readyz、GET /metrics。
 package main
 
 import (
@@ -12,6 +12,7 @@ import (
 	"github.com/quanttide/qtcloud-agent-provider/internal/agent"
 	"github.com/quanttide/qtcloud-agent-provider/internal/auth"
 	"github.com/quanttide/qtcloud-agent-provider/internal/config"
+	"github.com/quanttide/qtcloud-agent-provider/internal/observability"
 	"github.com/quanttide/qtcloud-agent-provider/internal/session"
 	"github.com/quanttide/qtcloud-agent-provider/internal/skill"
 	"github.com/quanttide/qtcloud-agent-provider/internal/store"
@@ -20,7 +21,7 @@ import (
 func main() {
 	cfg := config.Load()
 
-	st, sessionStore, err := openStores(cfg)
+	st, err := openStore(cfg)
 	if err != nil {
 		log.Fatalf("数据源初始化失败：%v", err)
 	}
@@ -29,39 +30,45 @@ func main() {
 		log.Fatalf("身份云校验器初始化失败：%v", err)
 	}
 	authn := auth.New(auth.Config{
-		LegacyToken:     cfg.ServiceToken,
 		Verifier:        verifier,
-		Tenants:         auth.NewTenants(st),
-		DefaultTenant:   cfg.DefaultTenant,
 		ServiceIssuer:   cfg.AuthServiceIssuer,
 		ServiceAudience: cfg.AuthServiceAudience,
 		ServiceScope:    cfg.AuthServiceScope,
 		UserIssuer:      cfg.AuthIssuer,
 		UserAudience:    cfg.AuthAudience,
 	})
-	if cfg.ServiceToken == "" && verifier == nil {
-		log.Printf("警告：未配置服务令牌与身份云公钥，所有请求将回 503")
+	if !authn.Configured() {
+		log.Printf("警告：未配置身份云公钥，所有受保护请求将回 503")
 	}
 
-	mux := newMux(st, sessionStore, authn)
+	metrics := observability.NewMetrics()
+	logger := observability.NewLogger(nil)
+	ready := func() bool {
+		if !authn.Configured() {
+			return false
+		}
+		_, err := st.ListDir("state")
+		return err == nil
+	}
+	handler := observability.Middleware(newMux(st, authn, metrics, ready), logger, metrics)
 
 	log.Printf("qtcloud-agent provider listening on %s", cfg.Addr)
-	if err := http.ListenAndServe(cfg.Addr, mux); err != nil {
+	if err := http.ListenAndServe(cfg.Addr, handler); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func newMux(st, sessionStore store.Store, authn *auth.Authenticator) *http.ServeMux {
+func newMux(st store.Store, authn *auth.Authenticator, metrics *observability.Metrics, ready func() bool) *http.ServeMux {
 	agentH := agent.NewHandler(st)
 	skillH := skill.NewHandler(st)
-	sessionH := session.NewHandler(session.NewRepository(sessionStore))
+	sessionH := session.NewHandler(session.NewRepository(st))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /agents", guard(authn, func(w http.ResponseWriter, r *http.Request, p *auth.Principal) {
-		agentH.ListAll(w, r, p.Tenant)
+		agentH.ListAll(w, r)
 	}))
 	mux.HandleFunc("GET /skills", guard(authn, func(w http.ResponseWriter, r *http.Request, p *auth.Principal) {
-		skillH.ListAll(w, r, p.Tenant)
+		skillH.ListAll(w, r)
 	}))
 	mux.HandleFunc("GET /sessions", guard(authn, func(w http.ResponseWriter, r *http.Request, p *auth.Principal) {
 		sessionH.ListAll(w, r)
@@ -69,20 +76,37 @@ func newMux(st, sessionStore store.Store, authn *auth.Authenticator) *http.Serve
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
+	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "alive"})
+	})
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		if ready == nil || !ready() {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "not_ready"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
+	})
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		if metrics != nil {
+			_, _ = w.Write([]byte(metrics.Render()))
+		}
+	})
 	return mux
 }
 
-func openStores(cfg config.Config) (store.Store, store.Store, error) {
+func openStore(cfg config.Config) (store.Store, error) {
 	if cfg.StoreDriver == "oss" {
 		ossStore, err := store.NewOSSStoreFromEnv()
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		log.Printf("数据源：OSS")
-		return ossStore, ossStore, nil
+		return ossStore, nil
 	}
-	log.Printf("数据源：本地（root=%s, dsh=%s）", cfg.Root, cfg.DSHHome)
-	return store.NewLocalStore(cfg.Root), store.NewLocalStore(cfg.DSHHome), nil
+	log.Printf("数据源：本地（root=%s）", cfg.Root)
+	return store.NewLocalStore(cfg.Root), nil
 }
 
 func newVerifier(cfg config.Config) (*auth.Verifier, error) {

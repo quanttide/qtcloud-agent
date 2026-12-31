@@ -1,44 +1,50 @@
 package skill
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/quanttide/qtcloud-agent-provider/internal/archive"
 	"github.com/quanttide/qtcloud-agent-provider/internal/store"
 )
 
-func TestList(t *testing.T) {
-	root := t.TempDir()
-	st := store.NewLocalStore(root)
-	if err := st.WriteFile("default/skills/docs-writing/SKILL.md", []byte("---\nname: docs-writing\ndescription: 写技术文档\n---\n正文\n")); err != nil {
-		t.Fatal(err)
-	}
-	if err := st.WriteFile("default/skills/plain/SKILL.md", []byte("# 无 frontmatter\n")); err != nil {
-		t.Fatal(err)
-	}
-	if err := st.WriteFile("default/skills/README.md", []byte("x")); err != nil {
-		t.Fatal(err)
-	}
-
-	items, err := list(st, "default")
+func TestListAllReadsArchive(t *testing.T) {
+	st := store.NewLocalStore(t.TempDir())
+	b, err := archive.Seal("v1", map[string][]byte{
+		"skills/docs-writing/SKILL.md": []byte("---\nname: docs-writing\ndescription: 写技术文档\nsource: quanttide-knowledge\nversion: 1.2.0\n---\n正文\n"),
+		"skills/changelog/SKILL.md":    []byte("---\nname: changelog\ndescription: 记变更\nsource: quanttide-devops\nversion: 0.9.0\n---\n"),
+		"agents/pi/agent.yaml":         []byte("name: pi\n"),
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(items) != 2 {
-		t.Fatalf("技能数 = %d, 期望 2", len(items))
+	if err := archive.Publish(st, b); err != nil {
+		t.Fatal(err)
 	}
-	byName := map[string]string{}
-	for _, it := range items {
-		byName[it.Name] = it.Description
+	h := NewHandler(st)
+	rec := httptest.NewRecorder()
+	h.ListAll(rec, httptest.NewRequest(http.MethodGet, "/skills", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d", rec.Code)
 	}
-	if byName["docs-writing"] != "写技术文档" {
-		t.Errorf("description = %q", byName["docs-writing"])
+	body := rec.Body.String()
+	for _, want := range []string{`"name":"docs-writing"`, `"description":"写技术文档"`, `"source":"quanttide-knowledge"`, `"version":"1.2.0"`, `"digest"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("响应缺 %s：%s", want, body)
+		}
 	}
-	if _, ok := byName["README.md"]; ok {
-		t.Error("非目录不应计入技能")
+	if strings.Contains(body, "agents") || strings.Contains(body, "/pi") {
+		t.Errorf("不应混入 agents：%s", body)
 	}
+}
 
-	other, err := list(st, "other")
-	if err != nil || len(other) != 0 {
-		t.Errorf("其他租户不应看到技能：%v %d", err, len(other))
+func TestListAllWithoutArchive(t *testing.T) {
+	st := store.NewLocalStore(t.TempDir())
+	rec := httptest.NewRecorder()
+	NewHandler(st).ListAll(rec, httptest.NewRequest(http.MethodGet, "/skills", nil))
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("档案包缺失 status = %d, 期望 503", rec.Code)
 	}
 }

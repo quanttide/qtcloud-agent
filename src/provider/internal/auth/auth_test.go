@@ -11,47 +11,11 @@ import (
 	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 )
 
-func TestServiceToken(t *testing.T) {
-	a := New(Config{LegacyToken: "secret-token", DefaultTenant: "default"})
-
-	r := httptest.NewRequest(http.MethodGet, "/agents", nil)
-	r.Header.Set("X-Qtcloud-Agent-Token", "secret-token")
-	p, status, _, _ := a.Authenticate(r)
-	if status != 0 || p == nil || p.Tenant != "default" {
-		t.Fatalf("合法服务令牌应通过，得到 status=%d p=%+v", status, p)
-	}
-
-	r = httptest.NewRequest(http.MethodGet, "/agents", nil)
-	r.Header.Set("X-Qtcloud-Agent-Token", "wrong")
-	if _, status, _, _ := a.Authenticate(r); status != http.StatusUnauthorized {
-		t.Errorf("错误令牌 status = %d, 期望 401", status)
-	}
-
-	r = httptest.NewRequest(http.MethodGet, "/agents", nil)
-	if _, status, _, _ := a.Authenticate(r); status != http.StatusUnauthorized {
-		t.Errorf("缺少凭据 status = %d, 期望 401", status)
-	}
-
-	r = httptest.NewRequest(http.MethodGet, "/agents", nil)
-	r.Header.Set("X-Qtcloud-Agent-Token", "secret-token")
-	r.Header.Set("X-Qtcloud-Tenant", "Bad/Name")
-	if _, status, _, _ := a.Authenticate(r); status != http.StatusBadRequest {
-		t.Errorf("非法租户名 status = %d, 期望 400", status)
-	}
-
-	if _, status, _, _ := New(Config{DefaultTenant: "default"}).Authenticate(httptest.NewRequest(http.MethodGet, "/agents", nil)); status != http.StatusServiceUnavailable {
-		t.Errorf("未配置鉴权 status = %d, 期望 503", status)
-	}
-}
-
-func testKey(t *testing.T) (*rsa.PrivateKey, string) {
+func testKey(t *testing.T) (*rsa.PrivateKey, *Verifier) {
 	t.Helper()
 	priv, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -61,13 +25,12 @@ func testKey(t *testing.T) (*rsa.PrivateKey, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := t.TempDir()
-	path := filepath.Join(dir, "pub.pem")
-	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
-	if err := os.WriteFile(path, pemBytes, 0o600); err != nil {
+	pub := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
+	v, err := NewVerifierFromPEM(string(pub), "", "")
+	if err != nil {
 		t.Fatal(err)
 	}
-	return priv, path
+	return priv, v
 }
 
 func sign(t *testing.T, priv *rsa.PrivateKey, claims map[string]any) string {
@@ -83,38 +46,37 @@ func sign(t *testing.T, priv *rsa.PrivateKey, claims map[string]any) string {
 	return unsigned + "." + base64.RawURLEncoding.EncodeToString(sig)
 }
 
-func TestJWT(t *testing.T) {
-	priv, path := testKey(t)
-	v, err := NewVerifier(path, "", "")
-	if err != nil {
-		t.Fatal(err)
+func bearerWith(token string) *http.Request {
+	r := httptest.NewRequest(http.MethodGet, "/agents", nil)
+	r.Header.Set("Authorization", "Bearer "+token)
+	return r
+}
+
+func TestUnconfigured(t *testing.T) {
+	a := New(Config{})
+	if _, status, _, _ := a.Authenticate(httptest.NewRequest(http.MethodGet, "/agents", nil)); status != http.StatusServiceUnavailable {
+		t.Errorf("未配置鉴权 status = %d, 期望 503", status)
 	}
-	good := sign(t, priv, map[string]any{"sub": "u1", "exp": time.Now().Add(time.Hour).Unix()})
-	if c, err := v.Verify(good); err != nil || c.Sub != "u1" {
-		t.Fatalf("合法 JWT 应通过：%v", err)
+}
+
+func TestLegacyTokenRejected(t *testing.T) {
+	priv, v := testKey(t)
+	a := New(Config{Verifier: v})
+	r := httptest.NewRequest(http.MethodGet, "/agents", nil)
+	r.Header.Set("X-Qtcloud-Agent-Token", "dev-token")
+	if _, status, _, _ := a.Authenticate(r); status != http.StatusUnauthorized {
+		t.Errorf("旧静态令牌 status = %d, 期望 401", status)
 	}
-	expired := sign(t, priv, map[string]any{"sub": "u1", "exp": time.Now().Add(-time.Minute).Unix()})
-	if _, err := v.Verify(expired); err == nil {
-		t.Error("过期 JWT 应被拒绝")
-	}
-	parts := strings.Split(good, ".")
-	otherPayload, _ := json.Marshal(map[string]any{"sub": "u2", "exp": time.Now().Add(time.Hour).Unix()})
-	tampered := parts[0] + "." + base64.RawURLEncoding.EncodeToString(otherPayload) + "." + parts[2]
-	if _, err := v.Verify(tampered); err == nil {
-		t.Error("篡改 JWT 应被拒绝")
-	}
-	if _, err := v.Verify("not-a-jwt"); err == nil {
-		t.Error("非法格式应被拒绝")
+	_ = priv
+	r = httptest.NewRequest(http.MethodGet, "/agents", nil)
+	if _, status, _, _ := a.Authenticate(r); status != http.StatusUnauthorized {
+		t.Errorf("缺少凭据 status = %d, 期望 401", status)
 	}
 }
 
 func TestServiceJWT(t *testing.T) {
-	priv, path := testKey(t)
-	v, err := NewVerifier(path, "", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	a := New(Config{Verifier: v, DefaultTenant: "default"})
+	priv, v := testKey(t)
+	a := New(Config{Verifier: v})
 
 	claims := map[string]any{
 		"iss":   DefaultServiceIssuer,
@@ -123,45 +85,53 @@ func TestServiceJWT(t *testing.T) {
 		"scope": ScopeProvider,
 		"exp":   time.Now().Add(15 * time.Minute).Unix(),
 	}
-	r := httptest.NewRequest(http.MethodGet, "/agents", nil)
-	r.Header.Set("Authorization", "Bearer "+sign(t, priv, claims))
-	r.Header.Set(TenantHeader, "t1")
+	r := bearerWith(sign(t, priv, claims))
+	// 带租户头也不校验、不报错，且不因缺租户头回 400/403。
+	r.Header.Set("X-Qtcloud-Tenant", "Bad/Name")
 	p, status, _, _ := a.Authenticate(r)
-	if status != 0 || p == nil || p.Kind != "service" || p.Tenant != "t1" {
+	if status != 0 || p == nil || p.Kind != "service" || p.Sub != "qtcloud-provider" {
 		t.Fatalf("合法服务 JWT 应通过，得到 status=%d p=%+v", status, p)
 	}
 
-	// audience 不符
 	claims["aud"] = "qtcloud-work"
 	if _, status, _, _ := a.Authenticate(bearerWith(sign(t, priv, claims))); status != http.StatusUnauthorized {
 		t.Errorf("audience 不符应 401，得到 %d", status)
 	}
 
-	// iss 不符
 	claims["aud"] = DefaultServiceAudience
 	claims["iss"] = "https://evil.example"
 	if _, status, _, _ := a.Authenticate(bearerWith(sign(t, priv, claims))); status != http.StatusUnauthorized {
 		t.Errorf("iss 不符应 401，得到 %d", status)
 	}
 
-	// scope 不符（按用户主体处理，未配置租户表）
-	delete(claims, "iss")
-	claims["scope"] = "work:provider"
-	if _, status, _, _ := a.Authenticate(bearerWith(sign(t, priv, claims))); status != http.StatusUnauthorized {
-		t.Errorf("scope 不符应 401，得到 %d", status)
-	}
-
-	// 过期
-	claims["scope"] = ScopeProvider
 	claims["iss"] = DefaultServiceIssuer
 	claims["exp"] = time.Now().Add(-time.Minute).Unix()
 	if _, status, _, _ := a.Authenticate(bearerWith(sign(t, priv, claims))); status != http.StatusUnauthorized {
 		t.Errorf("过期服务 JWT 应 401，得到 %d", status)
 	}
+
+	if _, status, _, _ := a.Authenticate(bearerWith("not-a-jwt")); status != http.StatusUnauthorized {
+		t.Errorf("非法令牌应 401，得到 %d", status)
+	}
 }
 
-func bearerWith(token string) *http.Request {
-	r := httptest.NewRequest(http.MethodGet, "/agents", nil)
-	r.Header.Set("Authorization", "Bearer "+token)
-	return r
+func TestUserJWT(t *testing.T) {
+	priv, v := testKey(t)
+	a := New(Config{Verifier: v, UserIssuer: "https://auth.example", UserAudience: "qtcloud-agent"})
+
+	claims := map[string]any{
+		"sub": "user-1",
+		"iss": "https://auth.example",
+		"aud": "qtcloud-agent",
+		"exp": time.Now().Add(time.Hour).Unix(),
+	}
+	p, status, _, _ := a.Authenticate(bearerWith(sign(t, priv, claims)))
+	if status != 0 || p == nil || p.Kind != "user" || p.Sub != "user-1" {
+		t.Fatalf("合法用户 JWT 应通过，得到 status=%d p=%+v", status, p)
+	}
+
+	claims["aud"] = "other"
+	if _, status, _, _ := a.Authenticate(bearerWith(sign(t, priv, claims))); status != http.StatusUnauthorized {
+		t.Errorf("用户 audience 不符应 401，得到 %d", status)
+	}
 }

@@ -21,25 +21,25 @@ v0.1 还没定稿（逐批发预发布版本）、不承诺接口兼容（服务
 
 ### v0.1.2-alpha.2 任务清单
 
-- [ ] **`/agents`、`/skills`、`/sessions` 保留路径重新设计与身份收敛**：三个接口不下线、不 404、保留原路径：`/agents` 不再做「注册中心 vs 本机配置对照」（该能力归 CLI 本地模式 `registry status`），改为按组织档案正本（版本化不可变档案包）列出已落地 agents 与版本/digest；`/skills` 不再读 `<tenant>/skills` 桶目录，改为读档案包里的 skills 并补来源与版本钉；`/sessions` 不再直读 `sessions/` 目录或 `~/.dsh`，改为读会话归档正本（外置归档）。不再接受 `X-Qtcloud-Agent-Token` / `QTCLOUD_AGENT_TOKEN`，只认身份云用户 JWT（本地验签 RS256）与服务 JWT（`client_credentials`，scope `agent:provider`、audience `qtcloud-agent`）；未配置凭据回 503，令牌不符回 401；v0.1 按单组织运行，不做租户维度（不要求 `X-Qtcloud-Tenant`，也不因缺租户头报错；原 `QTCLOUD_AGENT_TENANT` 默认值分支与租户过滤退场）；README 同步。
+- [x] **`/agents`、`/skills`、`/sessions` 保留路径重新设计与身份收敛**：三个接口不下线、不 404、保留原路径：`/agents` 不再做「注册中心 vs 本机配置对照」（该能力归 CLI 本地模式 `registry status`），改为按组织档案正本（版本化不可变档案包）列出已落地 agents 与版本/digest；`/skills` 不再读 `<tenant>/skills` 桶目录，改为读档案包里的 skills 并补来源与版本钉；`/sessions` 不再直读 `sessions/` 目录或 `~/.dsh`，改为读会话归档正本（外置归档）。不再接受 `X-Qtcloud-Agent-Token` / `QTCLOUD_AGENT_TOKEN`，只认身份云用户 JWT（本地验签 RS256）与服务 JWT（`client_credentials`，scope `agent:provider`、audience `qtcloud-agent`）；未配置凭据回 503，令牌不符回 401；v0.1 按单组织运行，不做租户维度（不要求 `X-Qtcloud-Tenant`，也不因缺租户头报错；原 `QTCLOUD_AGENT_TENANT` 默认值分支与租户过滤退场）；README 同步。
   - 对应位置：`src/provider/cmd/server/`、`src/provider/internal/agent/`、`src/provider/internal/skill/`、`src/provider/internal/session/`、`src/provider/internal/auth/`、`src/provider/internal/config/`、`src/provider/README.md`
   - 可跑验收：`cd src/provider && go test ./internal/agent/... ./internal/skill/... ./internal/session/... ./internal/auth/... ./cmd/server/... -count=1` 覆盖 `/agents`、`/skills`、`/sessions` 三个路由仍返回 200 且数据源为档案包与会话归档正本；grep 生产路径无 `ListDir("sessions")`、无 `tenant + "/skills"`、无本机目录对照；无凭据 503、令牌不符 401、旧静态令牌被拒、不带租户头可访问；`grep -rn "QTCLOUD_AGENT_TOKEN" src/provider --include='*.go'` 无命中；README 鉴权一节只剩两种 JWT。
-- [ ] **任务模型与状态外置账本**：任务模型字段按 `v0.1.3-alpha.1`「任务模型」一节；五态为待派 / 执行中 / 待回读 / 已验收 / 失败；账本外置到数据库或对象存储（文件驱动仅测试夹具），带版本号、租约、幂等键；回执认工作负载身份（runtime id 与 attempt id / 租约），本地后端适配层把 pane 等本地 id 归一化后上报，不进公共字段。
+- [x] **任务模型与状态外置账本**：任务模型字段按 `v0.1.3-alpha.1`「任务模型」一节；五态为待派 / 执行中 / 待回读 / 已验收 / 失败；账本外置到数据库或对象存储（文件驱动仅测试夹具），带版本号、租约、幂等键；回执认工作负载身份（runtime id 与 attempt id / 租约），本地后端适配层把 pane 等本地 id 归一化后上报，不进公共字段。
   - 对应位置：`src/provider/internal/task/`
   - 可跑验收：`cd src/provider && go test ./internal/task/... -count=1` 覆盖字段校验、五态流转、回执不全被拒、租约与幂等、换实例后账本仍在；grep 生产路径没有本地文件账本，文件驱动仅出现在测试夹具。
-- [ ] **版本化不可变档案包与最小消费验证**：组织档案做成版本化、按 digest 标识的不可变包（含 `metadata.json` 结构说明与 agents、skills、loops、prompts），控制器持续对账；本批用最小本地假运行时按 digest 拉取并回报在位版本，不让包无消费方空转；不再靠一次性同步脚本，也不让可变桶目录当正本。
+- [x] **版本化不可变档案包与最小消费验证**：组织档案做成版本化、按 digest 标识的不可变包（含 `metadata.json` 结构说明与 agents、skills、loops、prompts），控制器持续对账；本批用最小本地假运行时按 digest 拉取并回报在位版本，不让包无消费方空转；不再靠一次性同步脚本，也不让可变桶目录当正本。
   - 对应位置：`src/provider/internal/store/`、`src/provider/internal/archive/`、`src/provider/README.md`
   - 可跑验收：`cd src/provider && go test ./... -count=1` 含档案包 digest、`metadata.json`、agents/skills/loops/prompts、控制器对账与假运行时消费用例；`grep -rn "metadata.json" src/provider` 命中；实现里没有一次性同步脚本路径；README 存储布局写明按 digest 拉取。
-- [ ] **可观测性基线**：`/healthz` 保留，新增独立存活探针 `/livez`、就绪探针 `/readyz`（依赖可用性判定）、指标端点、结构化日志与链路追踪；可用性不以 `/healthz` 为准。
+- [x] **可观测性基线**：`/healthz` 保留，新增独立存活探针 `/livez`、就绪探针 `/readyz`（依赖可用性判定）、指标端点、结构化日志与链路追踪；可用性不以 `/healthz` 为准。
   - 对应位置：`src/provider/cmd/server/main.go`、`src/provider/internal/observability/`
   - 可跑验收：`cd src/provider && go test ./... -count=1` 覆盖 `/livez`、`/readyz`、指标端点与依赖不可用时就绪不通过；grep 源码含 `livez`、`readyz`、metrics、trace 标识。
-- [ ] **发布拆离基础设施**：应用发布 workflow 只发布不可变镜像/制品；基础设施独立声明式收敛，不在 `provider/*` tag 触发的应用发布 job 里执行 `terraform apply`。
+- [x] **发布拆离基础设施**：应用发布 workflow 只发布不可变镜像/制品；基础设施独立声明式收敛，不在 `provider/*` tag 触发的应用发布 job 里执行 `terraform apply`。
   - 对应位置：`.github/workflows/deploy-provider.yml`、`manifests/terraform/`
   - 可跑验收：`grep -n "terraform apply" .github/workflows/deploy-provider.yml` 无命中；workflow 的 tag 路径只剩门禁与镜像/制品发布；基础设施变更有独立入口且不绑定应用 tag。
 - [ ] **线上回读**：发布（用户发令后）对存活/就绪、指标与凭据矩阵做真实回读，结果写进 `CHANGELOG.md`；发布前不把本项写成已完成。
   - 对应位置：`src/provider/CHANGELOG.md`
   - 可跑验收：CHANGELOG 有日期与状态码的回读记录；无记录时本项保持未勾。
-- [ ] **工程闸门与版本边界**：版本字段与 tag 不动（当前 provider 无版本源文件）；本批改动记入 `CHANGELOG.md`。
+- [x] **工程闸门与版本边界**：版本字段与 tag 不动（当前 provider 无版本源文件）；本批改动记入 `CHANGELOG.md`。
   - 对应位置：`src/provider/CHANGELOG.md`、`src/provider/README.md`
   - 可跑验收：`cd src/provider && gofmt -l . && go vet ./... && go test ./... -count=1` 全绿；`git tag -l` 无新增。
 

@@ -23,7 +23,7 @@
 
 | Scope | 版本/tag | 状态（2026-12-30 核实） |
 | :-- | :-- | :-- |
-| Provider (`src/provider`) | 无磁盘版本源；tag `provider/v0.1.2-alpha.1` | 只读清单与鉴权代码在位；服务尚未运营（无线上回读记录） |
+| Provider (`src/provider`) | 无磁盘版本源；tag `provider/v0.1.2-alpha.1`（`v0.1.2-alpha.2` 代码已落地未打 tag） | 2026-12-30 落地 `v0.1.2-alpha.2` 地基批代码：三接口保留路径改读档案包/会话归档正本、凭据只认身份云 JWT、任务账本、不可变档案包与假运行时消费、可观测基线、发布拆离；服务尚未运营（无线上回读记录） |
 | Studio (`src/studio`) | `0.1.1+1`；tags `studio/v0.1.0`、`studio/v0.1.1` | Web 运行时崩在 `Platform._environment`；repositories 直读本地文件，从未调 provider |
 | CLI (`src/cli`) | `0.1.0-alpha.1`；tag `cli/v0.1.0-alpha.1` | 会话取用、审计、注册中心对照命令在位；无发布流程改动 |
 | Site (`src/site`) | 无正式磁盘版本号（`package.json` = `0.0.0`）；tag `site/v0.1.0` | 介绍单页代码在位；本轮补建 ROADMAP/TODO/CHANGELOG（原只有模板 README） |
@@ -37,13 +37,11 @@
 - **Studio repositories 直读本地文件，从未调 provider**：`src/studio/lib/repositories/` 用 `dart:io` 直读 `data/profile` 与 `~/.dsh`；`src/studio/lib` 无 HTTP 客户端调用 provider（证据：`grep -rn 'http\|PROVIDER_BASE_URL' src/studio/lib` 无命中，`dart:io` 仅出现在两个 repository 文件）。
 - **provider 服务尚未运营**：只有代码、CHANGELOG 与 `deploy-provider.yml` 流水线，无线上回读与运营记录（证据：`src/provider/CHANGELOG.md` 最新条目 `0.1.2-alpha.1`；本仓无线上回读证据）。
 - **Lite 尚无代码与版本**：`src/lite/` 只有四份规划 `.md`（2026-12-30 立项），未建站、无部署、无 `lite/*` tag 与流水线（证据：`find src/lite -type f` 仅 README/ROADMAP/TODO/CHANGELOG；`git tag -l 'lite/*'` 无输出）。
-- **provider 旧只读接口仍是旧读法**：`GET /agents` 做注册中心 vs 本机配置对照（`src/provider/internal/agent/repository.go`）；`GET /skills` 读 `<tenant>/skills` 桶目录（`internal/skill/handler.go`）；`GET /sessions` 直读 `sessions/` 目录或 `~/.dsh`（`internal/session/repository.go`）；规划为 `v0.1.2-alpha.2` 保留路径按新口径重设计（数据源为档案包与会话归档正本）。
 - **provider 无代码版本源**：`find src/provider -iname '*version*'` 无输出；`src/provider/Dockerfile` 只用 `go build -trimpath -ldflags="-s -w"`，未注入版本变量 → 运行的服务无法自报版本，版本只活在 tag 与 `CHANGELOG.md`（证据：`grep -n ldflags src/provider/Dockerfile`）。
-- **provider CHANGELOG 无 `[Unreleased]` 段**：首条为 `[0.1.2-alpha.1] - 2026-12-19`；下一批改动前需补（证据：`grep -n 'Unreleased' src/provider/CHANGELOG.md` 无命中）。
 - **`src/cli` 无独立 README**：`ls src/cli` 只有 `CHANGELOG.md`、`ROADMAP.md`、`TODO.md`、`docs/`、`scripts/`、`src/`；入口沿用根 README 的 CLI 命令表与 `src/cli/docs/`。
 - **Studio CHANGELOG 有未进 tag 的 `[Unreleased]` 条目**：`src/studio/CHANGELOG.md` 的 `[Unreleased]` 记 hermes 本机配置目录改用 `~/.hermes`（commit `287389a`），该改动未进任何 `studio/*` tag，版本字段仍为 `0.1.1+1`（证据：`git log --oneline studio/v0.1.1..HEAD -- src/studio` 包含 `287389a`；`git tag --contains 287389a` 只含 `provider/v0.1.2-alpha.1`，不含任何 `studio/*`）。
 
 ## 当前文档与规划状态
 
 - 根 README、ROADMAP、TODO、STATUS、CONTRIBUTING、AGENTS 及 `src/cli`、`src/provider`、`src/studio`、`src/site`、`src/lite`、`docs/`、`tests/` 七个 scope 的规划文档于 2026-12-30 按控制面与托管运行时定位写入，同日多轮梳理定下：Lite 为直接对话端（无管理功能）、v0.1 控制面单组织运行不做租户维度、TODO 按预发布版本号规划（provider 当前批 `v0.1.2-alpha.2`，其余端 `v0.1.2-alpha.1`）、正式版统一写 `v0.2.0`、`/agents` `/skills` `/sessions` 保留路径重新设计（不下线）。
-- 代码、版本字段、tag 与部署未随规划变更。
+- 2026-12-30 已落地 provider `v0.1.2-alpha.2` 地基批代码（未打 tag、未发布、版本字段未改）：三接口保留路径改读组织档案正本与会话归档正本、凭据只认身份云 JWT（503/401）、任务账本、不可变档案包与假运行时消费、`/livez` `/readyz` `/metrics` 与追踪日志、`infra-provider.yml` 拆出基础设施。

@@ -1,16 +1,11 @@
 # 部署 provider：推送 provider/* tag（如 provider/v0.1.0）时先过质量门禁，
-# 再构建镜像推 ACR，最后 Terraform apply 到阿里云 FC。
+# 再构建不可变镜像推 ACR。只发布应用制品；基础设施变更走独立入口
+# infra-provider.yml（主分支提交触发），不在应用发布流水线里执行。
 #
 # 前置条件：
 #   - ACR 仓库 quanttide/qtcloud-agent-provider 已由主账号创建（PUBLIC，FC 免凭证直拉）；
 #     本 workflow 不创建仓库（CI 的 RAM 用户无 ACR 管理权限，个人版实例 cr API 不稳定）
-#   - OSS 状态桶 quanttide-terraform-state 已存在
-# 所需 secrets（org 级）：ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET /
-#   ALIYUN_ACR_USERNAME / ALIYUN_ACR_PASSWORD / ALIYUN_ACR_REGISTRY
-#
-# 状态隔离：本仓一份 terraform 配置多状态共存（site/studio 各自 -target），
-# provider 状态 key 为 qtcloud-agent/provider.tfstate，apply 只带 provider 资源
-# 的 -target（含数据桶依赖），不碰站点/CDN 资源。
+# 所需 secrets（org 级）：ALIYUN_ACR_USERNAME / ALIYUN_ACR_PASSWORD / ALIYUN_ACR_REGISTRY
 
 name: Deploy Provider
 
@@ -24,10 +19,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TF_VAR_region: cn-hangzhou
-  TF_VAR_environment: prod
-  TF_VAR_auth_public_key_pem: ${{ secrets.QTCLOUD_AUTH_PUBLIC_KEY }}
-  TF_STATE_BUCKET: quanttide-terraform-state
   ACR_NAMESPACE: quanttide
 
 jobs:
@@ -84,52 +75,3 @@ jobs:
             ${{ secrets.ALIYUN_ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/qtcloud-agent-provider:${{ steps.image.outputs.tag }}
             ${{ secrets.ALIYUN_ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/qtcloud-agent-provider:latest
 
-  deploy:
-    name: Terraform Apply
-    runs-on: ubuntu-latest
-    needs: build-image
-    timeout-minutes: 30
-    env:
-      ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
-      ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
-      ALICLOUD_REGION_ID: cn-hangzhou
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Resolve Image Name
-        run: |
-          TAG="${GITHUB_REF_NAME#provider/}"
-          echo "TF_VAR_image=${{ secrets.ALIYUN_ACR_REGISTRY }}/${ACR_NAMESPACE}/qtcloud-agent-provider:${TAG}" >> "$GITHUB_ENV"
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
-
-      - name: Terraform Init
-        working-directory: manifests/terraform
-        run: |
-          terraform init -input=false \
-            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
-            -backend-config="key=qtcloud-agent/provider.tfstate" \
-            -backend-config="region=cn-hangzhou"
-
-      - name: Terraform Validate
-        working-directory: manifests/terraform
-        run: terraform validate -no-color
-
-      - name: Terraform Plan
-        working-directory: manifests/terraform
-        run: |
-          terraform plan -input=false -no-color -out=tfplan \
-            -target=alicloud_oss_bucket.secrets \
-            -target=alicloud_oss_bucket_acl.secrets \
-            -target=alicloud_ram_role.fc \
-            -target=alicloud_ram_policy.fc_oss \
-            -target=alicloud_ram_role_policy_attachment.fc_oss \
-            -target=alicloud_fcv3_function.this \
-            -target=alicloud_fcv3_trigger.http
-
-      - name: Terraform Apply
-        working-directory: manifests/terraform
-        run: terraform apply -input=false -no-color tfplan

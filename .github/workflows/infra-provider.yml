@@ -1,0 +1,76 @@
+# 基础设施收敛：manifests/terraform 变更提交到主分支时执行。
+# 与应用发布拆离：不绑定 provider/* tag，不手动触发（限主分支提交）。
+# provider 基础设施状态 key：qtcloud-agent/provider.tfstate，apply 只带 provider 资源
+# 的 -target（含数据桶依赖），不碰站点/CDN 资源。
+#
+# 所需 secrets（org 级）：ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET /
+#   ALIYUN_ACR_REGISTRY；镜像取最新发布的 latest 标签。
+
+name: Infra Provider
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'manifests/terraform/**'
+
+concurrency:
+  group: infra-qtcloud-agent-provider
+  cancel-in-progress: false
+
+env:
+  TF_VAR_region: cn-hangzhou
+  TF_VAR_environment: prod
+  TF_VAR_auth_public_key_pem: ${{ secrets.QTCLOUD_AUTH_PUBLIC_KEY }}
+  TF_STATE_BUCKET: quanttide-terraform-state
+  ACR_NAMESPACE: quanttide
+
+jobs:
+  converge:
+    name: Infra Converge
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      ALICLOUD_REGION_ID: cn-hangzhou
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve Image Name
+        run: |
+          echo "TF_VAR_image=${{ secrets.ALIYUN_ACR_REGISTRY }}/${ACR_NAMESPACE}/qtcloud-agent-provider:latest" >> "$GITHUB_ENV"
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        working-directory: manifests/terraform
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="key=qtcloud-agent/provider.tfstate" \
+            -backend-config="region=cn-hangzhou"
+
+      - name: Terraform Validate
+        working-directory: manifests/terraform
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        working-directory: manifests/terraform
+        run: |
+          terraform plan -input=false -no-color -out=tfplan \
+            -target=alicloud_oss_bucket.secrets \
+            -target=alicloud_oss_bucket_acl.secrets \
+            -target=alicloud_ram_role.fc \
+            -target=alicloud_ram_policy.fc_oss \
+            -target=alicloud_ram_role_policy_attachment.fc_oss \
+            -target=alicloud_fcv3_function.this \
+            -target=alicloud_fcv3_trigger.http
+
+      - name: Terraform Apply
+        working-directory: manifests/terraform
+        run: terraform apply -input=false -no-color tfplan
