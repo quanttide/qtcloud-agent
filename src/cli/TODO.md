@@ -21,16 +21,16 @@ v0.1 还没定稿（逐批发预发布版本）：本地模式现有命令保持
 
 ### v0.1.2-alpha.1 任务清单
 
-- [ ] **任务模型视图**：新增任务模型与视图，字段与 provider 侧共用同一份规格（完整字段见 `src/provider/TODO.md` 的 `v0.1.3-alpha.1` 任务模型一节）；五态为待派 / 执行中 / 待回读 / 已验收 / 失败；公共字段只认工作负载身份，不含本地 pane。
+- [x] **任务模型视图**：新增任务模型与视图，字段与 provider 侧共用同一份规格（完整字段见 `src/provider/TODO.md` 的 `v0.1.3-alpha.1` 任务模型一节）；五态为待派 / 执行中 / 待回读 / 已验收 / 失败；公共字段只认工作负载身份，不含本地 pane。
   - 对应位置：`src/cli/src/`（任务模型与状态机）
   - 可跑验收：`cd src/cli && cargo test` 覆盖创建、校验与五态流转；grep 任务模型公共字段无 `pane`；`cargo fmt --check && cargo clippy --all-targets -- -D warnings` 全绿。
-- [ ] **CLI 双模骨架**：新增模式开关与配置来源——远程模式为生产运维路径（指向控制面，按身份云 JWT 取凭据，不要求租户头），本批以本地替身控制面做连接自测；本地模式仅开发诊断，保留 `session list`、`session show`、`session audit`、`registry status` 现有行为；任务状态只读控制面账本，CLI 不落生产任务账本。
+- [x] **CLI 双模骨架**：新增模式开关与配置来源——远程模式为生产运维路径（指向控制面，按身份云 JWT 取凭据，不要求租户头），本批以本地替身控制面做连接自测；本地模式仅开发诊断，保留 `session list`、`session show`、`session audit`、`registry status` 现有行为；任务状态只读控制面账本，CLI 不落生产任务账本。
   - 对应位置：`src/cli/src/main.rs` 与 `src/cli/src/`
   - 可跑验收：`cd src/cli && cargo test` 双模路由用例通过；现有 `tests/fixtures/cases.json` 夹具用例 `fixtures_match_expectations` 通过；grep 生产路径没有持久化任务台账文件；`cargo test` 覆盖缺凭据时远程模式拒绝而非降级本地。
-- [ ] **收 0.1.0 线未发版内容**：`[Unreleased]` 中已落盘的 `registry status --json`、按 `tests/SPEC.md` 对齐的对照语义与夹具一致性测试随本批一并交付结清；不再单独发 0.1.0 正式版。
+- [x] **收 0.1.0 线未发版内容**：`[Unreleased]` 中已落盘的 `registry status --json`、按 `tests/SPEC.md` 对齐的对照语义与夹具一致性测试随本批一并交付结清；不再单独发 0.1.0 正式版。
   - 对应位置：`src/cli/CHANGELOG.md`
   - 可跑验收：`cd src/cli && cargo test` 含 `fixtures_match_expectations`；`bash scripts/validate-changelog.sh` 通过；`git tag -l 'cli/v0.1.0*'` 无新增。
-- [ ] **工程闸门与版本边界**：版本字段（`src/cli/Cargo.toml`）与 tag 不动，由用户确认后另轮处理。
+- [x] **工程闸门与版本边界**：版本字段（`src/cli/Cargo.toml`）与 tag 不动，由用户确认后另轮处理。
   - 对应位置：`src/cli/CHANGELOG.md`
   - 可跑验收：`cd src/cli && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test` 全绿；`git diff --stat` 不含 `Cargo.toml` 版本字段。
 

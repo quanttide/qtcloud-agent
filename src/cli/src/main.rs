@@ -1,6 +1,8 @@
 mod audit;
 mod registry;
+mod remote;
 mod session;
+mod task;
 mod util;
 
 use clap::{Parser, Subcommand, ValueEnum};
@@ -10,8 +12,19 @@ use std::path::PathBuf;
 #[derive(Parser)]
 #[command(name = "qtcloud-agent", version, about = "会话取用与注册中心对照")]
 struct Cli {
+    /// 运行模式：local 仅开发诊断；remote 为生产运维路径（指向控制面）
+    #[arg(long, value_enum, default_value_t = Mode::Local)]
+    mode: Mode,
     #[command(subcommand)]
     command: Command,
+}
+
+#[derive(Copy, Clone, PartialEq, Eq, ValueEnum)]
+enum Mode {
+    /// 本地模式：仅开发诊断（会话取用、注册中心对照）
+    Local,
+    /// 远程模式：生产运维路径，指向控制面，凭身份云 JWT
+    Remote,
 }
 
 #[derive(Subcommand)]
@@ -19,9 +32,31 @@ enum Command {
     /// 注册中心：与本地 agent 配置对照
     #[command(subcommand)]
     Registry(RegistryCommand),
-    /// 会话：找出来、看清楚、按归属筛、交出去前先审计
+    /// 会话：找出来、看清楚、按归属筛、交出去前先审计（仅本地模式）
     #[command(subcommand)]
     Session(SessionCommand),
+    /// 任务模型视图（只读；CLI 不落生产任务账本）
+    #[command(subcommand)]
+    Task(TaskCommand),
+    /// 远程模式命令：指向控制面（需 --mode remote）
+    #[command(subcommand)]
+    Remote(RemoteCommand),
+}
+
+#[derive(Subcommand)]
+enum TaskCommand {
+    /// 看任务模型字段与五态
+    View {
+        /// 输出 JSON
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum RemoteCommand {
+    /// 连接自测：带身份云 JWT 请求控制面，验证地址与凭据可用
+    Ping,
 }
 
 #[derive(Subcommand)]
@@ -104,15 +139,16 @@ impl Harness {
 const ALL: [&str; 4] = ["dsh", "pi", "opencode", "hermes"];
 
 fn main() {
-    let code = match Cli::parse().command {
-        Command::Registry(cmd) => match cmd {
+    let cli = Cli::parse();
+    let code = match (cli.mode, cli.command) {
+        (Mode::Local, Command::Registry(cmd)) => match cmd {
             RegistryCommand::Status {
                 path,
                 verbose,
                 json,
             } => registry::status(&registry_path(path), verbose, json),
         },
-        Command::Session(cmd) => match cmd {
+        (Mode::Local, Command::Session(cmd)) => match cmd {
             SessionCommand::List {
                 agent,
                 cwd,
@@ -139,8 +175,67 @@ fn main() {
             }
             SessionCommand::Audit { path, json } => audit::run(&path, json),
         },
+        (Mode::Local, Command::Task(TaskCommand::View { json })) => task_view(json),
+        (Mode::Remote, Command::Remote(RemoteCommand::Ping)) => {
+            match remote::RemoteConfig::from_env() {
+                Ok(cfg) => match remote::ping(&cfg) {
+                    Ok(msg) => {
+                        println!("{msg}");
+                        0
+                    }
+                    Err(e) => {
+                        eprintln!("{e}");
+                        3
+                    }
+                },
+                Err(e) => {
+                    eprintln!("{e}");
+                    2
+                }
+            }
+        }
+        (Mode::Remote, _) => {
+            eprintln!("本地诊断命令只在 --mode local 可用；远程模式不降级本地");
+            2
+        }
+        (Mode::Local, Command::Remote(_)) => {
+            eprintln!("远程命令需要 --mode remote");
+            2
+        }
     };
     std::process::exit(code);
+}
+
+fn task_view(json: bool) -> i32 {
+    let view = task::view();
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&view).unwrap_or_else(|_| "{}".into())
+        );
+    } else {
+        println!("任务模型（字段与 provider 侧共用一份；只读控制面账本，CLI 不落生产任务账本）");
+        for field in task::FIELDS {
+            println!("- {field}");
+        }
+        for key in [
+            "pending",
+            "running",
+            "awaiting_review",
+            "accepted",
+            "failed",
+        ] {
+            let label = match key {
+                "pending" => task::State::Pending.label(),
+                "running" => task::State::Running.label(),
+                "awaiting_review" => task::State::AwaitingReview.label(),
+                "accepted" => task::State::Accepted.label(),
+                _ => task::State::Failed.label(),
+            };
+            println!("状态：{key}（{label}）");
+        }
+    }
+    0
 }
 
 fn current_dir() -> PathBuf {

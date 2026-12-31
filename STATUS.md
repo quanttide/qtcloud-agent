@@ -25,7 +25,7 @@
 | :-- | :-- | :-- |
 | Provider (`src/provider`) | 无磁盘版本源；tag `provider/v0.1.2-alpha.1`（`v0.1.2-alpha.2` 代码已落地未打 tag） | 2026-12-30 落地 `v0.1.2-alpha.2` 地基批代码：三接口保留路径改读档案包/会话归档正本、凭据只认身份云 JWT、任务账本、不可变档案包与假运行时消费、可观测基线、发布拆离；服务尚未运营（无线上回读记录） |
 | Studio (`src/studio`) | `0.1.1+1`；tags `studio/v0.1.0`、`studio/v0.1.1` | Web 运行时崩在 `Platform._environment`；repositories 直读本地文件，从未调 provider |
-| CLI (`src/cli`) | `0.1.0-alpha.1`；tag `cli/v0.1.0-alpha.1` | 会话取用、审计、注册中心对照命令在位；无发布流程改动 |
+| CLI (`src/cli`) | `0.1.0-alpha.1`；tag `cli/v0.1.0-alpha.1` | 会话取用、审计、注册中心对照命令在位；2026-12-30 落地 `v0.1.2-alpha.1` 当前段代码（任务模型与五态、`task view`、`--mode local|remote` 双模骨架与 `remote ping` 连接自测、版本字段与 tag 未动、未发布） |
 | Site (`src/site`) | 无正式磁盘版本号（`package.json` = `0.0.0`）；tag `site/v0.1.0` | 介绍单页代码在位；本轮补建 ROADMAP/TODO/CHANGELOG（原只有模板 README） |
 | Lite (`src/lite`) | 无代码、无版本、无 tag | 规划 scope 已立（README/ROADMAP/TODO/CHANGELOG，2026-12-30）；尚未建站，无部署 |
 | Docs (`docs/`) | 无独立版本/tag | 已建稿：产品介绍 `docs/intro/index.md` 与开发指南 `docs/dev-guide/` 三篇；`api-references/`、`runtime-guide/`、`cli/`、`admin-guide/`、`lite-guide/` 未建 |
