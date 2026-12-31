@@ -4,7 +4,7 @@ qtcloud-agent 的**跨端验收** scope：控制面可售契约、CLI 双模行�
 
 ## 现有夹具（配置对照）
 
-`SPEC.md` 是语义规范，`fixtures/` 是 CLI 与 provider 共用的输入与预期；原样保留（provider 旧只读对照接口已下线，夹具在 CLI 侧不回归）。
+`SPEC.md` 是语义规范，`fixtures/` 是 CLI 与 provider 共用的输入与预期；原样保留（provider 的 `/agents` 不再做本机配置对照，夹具在 CLI 侧不回归）。
 
 ```text
 tests/
