@@ -6,25 +6,25 @@
 >
 > 设计基线：云原生丢弃项与替代做法见 `docs/dev-guide/cloud-native.md`。
 
-## v0.1 渐进线（未定稿）→ v0.2 首个正式版
+## 预发布线（未定稿）→ v0.2 首个正式版
 
-v0.1 还没定稿、不承诺接口兼容（服务尚未运营、无外部调用方）：v0.1 控制面按单组织运行，不做租户维度（租户隔离待 v0.1 验收后重排）；v0.1.2 做地基并移除旧只读接口与旧静态令牌，v0.1.3 交单组织最早最小可售闭环，v0.1.4 补配额与用量及治理，v0.1.5 支撑客户端与交付面；v0.2.0 冻结可售契约。
+v0.1 还没定稿（逐批发预发布版本）、不承诺接口兼容（服务尚未运营、无外部调用方）：v0.1 控制面按单组织运行，不做租户维度（租户隔离待 v0.1 验收后重排）；v0.1.2-alpha.1 做地基并移除旧只读接口与旧静态令牌，v0.1.3-alpha.1 交单组织最早最小可售闭环，v0.1.4-alpha.1 补配额与用量及治理，v0.1.5-alpha.1 支撑客户端与交付面；v0.2.0 冻结可售契约。
 
 | 批次 | 范围 | 出口判据 |
 | :-- | :-- | :-- |
-| `v0.1.2`（当前段，尚未定稿；已有预发布 tag `provider/v0.1.2-alpha.1`） | 控制面地基并切掉遗留：旧只读清单接口（`/agents`、`/skills`、`/sessions`）下线、旧静态令牌退出（只认身份云用户 JWT 与服务 JWT）、请求不再按租户维度取数（v0.1 单组织运行）；任务模型与状态外置账本（数据库/对象存储，含租约与幂等）；版本化不可变档案包（`metadata.json`、agents、skills、loops、prompts）与控制器对账，并用最小本地假运行时按 digest 消费验证；存活/就绪探针与指标日志追踪；发布拆离（不在应用发布流水线跑 terraform）；线上回读 | 旧只读路径 404；无凭据 503、令牌不符 401；旧静态令牌被拒；不要求租户头、不因缺租户头报错；任务模型字段与五态、回执、租约、幂等单测全绿；档案包按 digest 可拉取并被假运行时消费、控制器对账用例通过；`/livez`、`/readyz`、指标端点可访问；发布 workflow 无 `terraform apply`；`gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1` 全绿 |
-| `v0.1.3` | **单组织最早最小可售闭环**：接第一个托管运行时（qtcloud-pi 是托管 pi 的现成实例）——实例发放与状态；档案包按 digest 投影到实例；控制面查询面（`/runtimes`、`/tasks`、`/agents`、`/skills`、`/sessions`，`/skills` 补来源与版本钉）；任务按工作负载身份派发并回读验收；会话归档可查 | 单个组织跑通「发实例 → 投影 → 派一单任务 → 回执含工作负载身份（runtime id 与 attempt id / 租约）→ 控制面回读验收（三层远端 SHA、目录树、体例扫描、敏感串审计）→ 会话归档可查」；查询面只返回当前已发放组织的实例；匿名被拒；`go test ./... -count=1` 全绿；发布并线上回读 |
-| `v0.1.4` | 配额、用量与治理：按组织与实例的模型配额与限流；用量计量与读面；会话归档审计查询（敏感串审计命中即失败）；验收账本按任务可查；运行时生命周期（发放、停用、状态） | 配额可设可限、用量可查、超限被拒；凭据矩阵（无凭据、用户 JWT、服务 JWT、令牌不符）全过；审计命中即失败；按任务可查验收结论；`go test ./... -count=1` 全绿；发布并线上回读 |
-| `v0.1.5` | 客户端与交付面支撑：看板与 CLI 远程模式所需查询面稳定；验收账本与归档读面收口；API 文档与跨端验收对齐；v0.1 功能面在此齐活 | 看板与 CLI 所需查询面全部可查；v0.1 可售能力项逐条有实现与验收；`tests/` 跨端验收通过；`go test ./... -count=1` 全绿；发布并线上回读 |
+| `v0.1.2-alpha.1`（当前段，尚未定稿；已有预发布 tag `provider/v0.1.2-alpha.1`） | 控制面地基并切掉遗留：旧只读清单接口（`/agents`、`/skills`、`/sessions`）下线、旧静态令牌退出（只认身份云用户 JWT 与服务 JWT）、请求不再按租户维度取数（v0.1 单组织运行）；任务模型与状态外置账本（数据库/对象存储，含租约与幂等）；版本化不可变档案包（`metadata.json`、agents、skills、loops、prompts）与控制器对账，并用最小本地假运行时按 digest 消费验证；存活/就绪探针与指标日志追踪；发布拆离（不在应用发布流水线跑 terraform）；线上回读 | 旧只读路径 404；无凭据 503、令牌不符 401；旧静态令牌被拒；不要求租户头、不因缺租户头报错；任务模型字段与五态、回执、租约、幂等单测全绿；档案包按 digest 可拉取并被假运行时消费、控制器对账用例通过；`/livez`、`/readyz`、指标端点可访问；发布 workflow 无 `terraform apply`；`gofmt -l .` 无输出、`go vet ./...`、`go test ./... -count=1` 全绿 |
+| `v0.1.3-alpha.1` | **单组织最早最小可售闭环**：接第一个托管运行时（qtcloud-pi 是托管 pi 的现成实例）——实例发放与状态；档案包按 digest 投影到实例；控制面查询面（`/runtimes`、`/tasks`、`/agents`、`/skills`、`/sessions`，`/skills` 补来源与版本钉）；任务按工作负载身份派发并回读验收；会话归档可查 | 单个组织跑通「发实例 → 投影 → 派一单任务 → 回执含工作负载身份（runtime id 与 attempt id / 租约）→ 控制面回读验收（三层远端 SHA、目录树、体例扫描、敏感串审计）→ 会话归档可查」；查询面只返回当前已发放组织的实例；匿名被拒；`go test ./... -count=1` 全绿；发布并线上回读 |
+| `v0.1.4-alpha.1` | 配额、用量与治理：按组织与实例的模型配额与限流；用量计量与读面；会话归档审计查询（敏感串审计命中即失败）；验收账本按任务可查；运行时生命周期（发放、停用、状态） | 配额可设可限、用量可查、超限被拒；凭据矩阵（无凭据、用户 JWT、服务 JWT、令牌不符）全过；审计命中即失败；按任务可查验收结论；`go test ./... -count=1` 全绿；发布并线上回读 |
+| `v0.1.5-alpha.1` | 客户端与交付面支撑：看板与 CLI 远程模式所需查询面稳定；验收账本与归档读面收口；API 文档与跨端验收对齐；v0.1 功能面在此齐活 | 看板与 CLI 所需查询面全部可查；v0.1 可售能力项逐条有实现与验收；`tests/` 跨端验收通过；`go test ./... -count=1` 全绿；发布并线上回读 |
 | `v0.2.0-rc.1` | 冻结回归，只修阻塞（晋级门槛：仅修阻塞缺陷、不放新功能） | 用户发令后发布 |
 | `v0.2.0` | 首个正式版，契约冻结（晋级门槛：可售契约逐条冻结并线上回读 + 业务结果成立 / 契约冻结 / 安全隐私 / 版本事实一致 / 用户发令） | 用户发令后切版本与 tag |
 
-### v0.1.2 任务清单
+### v0.1.2-alpha.1 任务清单
 
 - [ ] **旧只读接口下线与身份收敛**：下线旧只读清单接口（`/agents`、`/skills`、`/sessions`）；不再接受 `X-Qtcloud-Agent-Token` / `QTCLOUD_AGENT_TOKEN`，只认身份云用户 JWT（本地验签 RS256）与服务 JWT（`client_credentials`，scope `agent:provider`、audience `qtcloud-agent`）；未配置凭据回 503，令牌不符回 401；v0.1 按单组织运行，不做租户维度（不要求 `X-Qtcloud-Tenant`，也不因缺租户头报错；原 `QTCLOUD_AGENT_TENANT` 默认值分支与租户过滤随旧只读接口一起退场）；README 同步。
   - 对应位置：`src/provider/internal/auth/`、`src/provider/cmd/server/`、`src/provider/internal/agent/`、`src/provider/internal/skill/`、`src/provider/internal/session/`、`src/provider/README.md`
   - 可跑验收：`cd src/provider && go test ./internal/auth/... ./cmd/server/... -count=1` 覆盖旧只读路径 404、无凭据 503、令牌不符 401、旧静态令牌被拒、不带租户头也能正常访问（无 400/403 路径）；`grep -rn "QTCLOUD_AGENT_TOKEN" src/provider --include='*.go'` 无命中；README 鉴权一节只剩两种 JWT。
-- [ ] **任务模型与状态外置账本**：任务模型字段按 `v0.1.3`「任务模型」一节；五态为待派 / 执行中 / 待回读 / 已验收 / 失败；账本外置到数据库或对象存储（文件驱动仅测试夹具），带版本号、租约、幂等键；回执认工作负载身份（runtime id 与 attempt id / 租约），本地后端适配层把 pane 等本地 id 归一化后上报，不进公共字段。
+- [ ] **任务模型与状态外置账本**：任务模型字段按 `v0.1.3-alpha.1`「任务模型」一节；五态为待派 / 执行中 / 待回读 / 已验收 / 失败；账本外置到数据库或对象存储（文件驱动仅测试夹具），带版本号、租约、幂等键；回执认工作负载身份（runtime id 与 attempt id / 租约），本地后端适配层把 pane 等本地 id 归一化后上报，不进公共字段。
   - 对应位置：`src/provider/internal/task/`
   - 可跑验收：`cd src/provider && go test ./internal/task/... -count=1` 覆盖字段校验、五态流转、回执不全被拒、租约与幂等、换实例后账本仍在；grep 生产路径没有本地文件账本，文件驱动仅出现在测试夹具。
 - [ ] **版本化不可变档案包与最小消费验证**：组织档案做成版本化、按 digest 标识的不可变包（含 `metadata.json` 结构说明与 agents、skills、loops、prompts），控制器持续对账；本批用最小本地假运行时按 digest 拉取并回报在位版本，不让包无消费方空转；不再靠一次性同步脚本，也不让可变桶目录当正本。
@@ -43,17 +43,17 @@ v0.1 还没定稿、不承诺接口兼容（服务尚未运营、无外部调用
   - 对应位置：`src/provider/CHANGELOG.md`、`src/provider/README.md`
   - 可跑验收：`cd src/provider && gofmt -l . && go vet ./... && go test ./... -count=1` 全绿；`git tag -l` 无新增。
 
-## 0.x 悬挂项（来自 v0.1.2 未闭合）
+## 0.x 悬挂项（来自 v0.1.2-alpha.1 未闭合）
 
-v0.1.2 只有预发布 tag `provider/v0.1.2-alpha.1`，未发正式版；旧规划项逐条列事实与去向：
+v0.1.2-alpha.1 只有预发布 tag `provider/v0.1.2-alpha.1`，未发正式版；旧规划项逐条列事实与去向：
 
-- **桶内投影只落了一半**：只落地 `<tenant>/agents` 与 `<tenant>/skills`；`metadata.json`、`loops`、`prompts` 未落（证据：代码里无 `metadata.json`，只读 `<tenant>/agents` 与 `<tenant>/skills`）。去向：不再补旧桶目录（旧只读清单接口随 `v0.1.2` 下线）；`metadata.json`、agents、skills、loops、prompts 由 `v0.1.2` 的版本化不可变档案包统一承载。
-- **技能清单缺项**：返回名称与说明（`SKILL.md` frontmatter 的 `description`），缺来源与版本钉（证据：`src/provider/internal/skill/handler.go` 的 `Item` 仅 `Name`/`Description`）。去向：并入 `v0.1.3` 控制面 `/skills` 读面（补来源与版本钉）。
-- **线上回读未做**：服务尚未运营，无线上回读记录（证据：`src/provider/CHANGELOG.md` 最新条目为 `0.1.2-alpha.1`，STATUS 无运营记录）。去向：并入 `v0.1.2` 发布并线上回读验收。
-- **过渡令牌未退出**：`X-Qtcloud-Agent-Token` 在配置 `QTCLOUD_AGENT_TOKEN` 时仍被接受，旧规划写的「仅作过渡」未收口。去向：并入 `v0.1.2` 身份收敛（本批退出）。
-- **Studio 接入顺延**：旧规划「接入放到 provider 版本之后」至今未做，Studio 仍直读本地文件。去向：并入 `v0.1.3` Studio 数据层契约适配与首个托管实例真实读面（不用夹具演示）。
+- **桶内投影只落了一半**：只落地 `<tenant>/agents` 与 `<tenant>/skills`；`metadata.json`、`loops`、`prompts` 未落（证据：代码里无 `metadata.json`，只读 `<tenant>/agents` 与 `<tenant>/skills`）。去向：不再补旧桶目录（旧只读清单接口随 `v0.1.2-alpha.1` 下线）；`metadata.json`、agents、skills、loops、prompts 由 `v0.1.2-alpha.1` 的版本化不可变档案包统一承载。
+- **技能清单缺项**：返回名称与说明（`SKILL.md` frontmatter 的 `description`），缺来源与版本钉（证据：`src/provider/internal/skill/handler.go` 的 `Item` 仅 `Name`/`Description`）。去向：并入 `v0.1.3-alpha.1` 控制面 `/skills` 读面（补来源与版本钉）。
+- **线上回读未做**：服务尚未运营，无线上回读记录（证据：`src/provider/CHANGELOG.md` 最新条目为 `0.1.2-alpha.1`，STATUS 无运营记录）。去向：并入 `v0.1.2-alpha.1` 发布并线上回读验收。
+- **过渡令牌未退出**：`X-Qtcloud-Agent-Token` 在配置 `QTCLOUD_AGENT_TOKEN` 时仍被接受，旧规划写的「仅作过渡」未收口。去向：并入 `v0.1.2-alpha.1` 身份收敛（本批退出）。
+- **Studio 接入顺延**：旧规划「接入放到 provider 版本之后」至今未做，Studio 仍直读本地文件。去向：并入 `v0.1.3-alpha.1` Studio 数据层契约适配与首个托管实例真实读面（不用夹具演示）。
 
-### v0.1.3 范围与出口判据
+### v0.1.3-alpha.1 范围与出口判据
 
 范围：
 
@@ -80,13 +80,13 @@ v0.1.2 只有预发布 tag `provider/v0.1.2-alpha.1`，未发正式版；旧规�
 
 出口判据：单个组织跑通「发实例 → 投影 → 派一单任务 → 回执 → 回读验收 → 会话归档可查」；无凭据 503、令牌不符 401 全部断言；`go test ./... -count=1` 全绿；发布并线上回读。
 
-### v0.1.4 范围与出口判据
+### v0.1.4-alpha.1 范围与出口判据
 
 范围：按组织与实例的模型配额与限流；用量计量与读面；会话归档审计查询（敏感串审计命中即失败）；验收账本按任务可查；运行时生命周期（发放、停用、状态）。
 
 出口判据：配额可设可限、用量可查、超限被拒；凭据矩阵全过；审计命中即失败；按任务可查验收结论；`go test ./... -count=1` 全绿；发布并线上回读。
 
-### v0.1.5 范围与出口判据
+### v0.1.5-alpha.1 范围与出口判据
 
 范围：支撑 Studio 看板与 CLI 远程模式——查询面与验收账本稳定、按任务可查验收结论、归档与配额读面可用；API 文档与跨端验收对齐；v0.1 可售能力项逐条齐活。
 
