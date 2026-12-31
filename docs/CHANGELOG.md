@@ -6,6 +6,7 @@
 
 ### Added
 
+- 2026-12-30：新增设计偏差反思归档 `docs/deviation-2026-12-30-first-release-number-drift.md`——登记「首个正式版号从 v0.1 跳到 v0.2.0」的来历（沿用旧 provider ROADMAP 的号并换语义，非用户所定）、漂移三条原因与 18 个文件 71 处牵连点；未改规划文字，待用户定号。
 - 2026-12-30：根 `TODO.md` 明确当前段：`v0.1.2` 批——控制面地基（provider `v0.1.2-alpha.2`；cli、studio、site、lite 为 `v0.1.2-alpha.1`；docs、tests 按批次基数 `v0.1.2`）；下一批 `v0.1.3` 单组织最早最小可售闭环。
 - 2026-12-30：`/agents`、`/skills`、`/sessions` 改为**保留路径、重新设计**（用户定，原规划为 v0.1.2 下线 404）：`/agents` 不再做「注册中心 vs 本机配置对照」（归 CLI 本地模式 `registry status`）、改读组织档案正本（版本化不可变档案包）；`/skills` 不再读 `<tenant>/skills` 桶目录、改读档案包并补来源与版本钉；`/sessions` 不再直读 `sessions/` 目录或 `~/.dsh`、改读会话归档正本。同步改写 `src/provider/TODO.md`（当前段第 1 条与批次行、v0.1.3 查询面、0.x 悬挂项去向）、`src/provider/ROADMAP.md`、根 `ROADMAP.md`、`CONTRIBUTING.md`、`docs/dev-guide/cloud-native.md`、`docs/TODO.md`、`tests/TODO.md`、`tests/ROADMAP.md`、`tests/README.md`、`STATUS.md`（登记现状缺口）。
 - 2026-12-30：全篇规划一致性梳理——根 `ROADMAP.md` 第 3 节去掉预发布批次列举，只写 v0.1 可售业务顺序与 v0.2.0 首个正式版；各 ROADMAP 正式版统一写 `v0.2.0`；`docs/TODO.md`、`tests/TODO.md` 因不单独打 tag 改按批次基数记（`v0.1.2` 起），`root TODO.md` 与 `CONTRIBUTING.md` 统一「批次基数 + `<scope>/v0.1.2-alpha.N` 预发布号」表述（`src/*` 才有预发布号）；`CONTRIBUTING.md` 工程闸门的 cli 校验脚本路径改为 `src/cli/scripts/` 下实存位置、scope 并列条注明 `src/cli` 无独立 README；`AGENTS.md` 特殊文件表与规则 6 改「待交付批次（预发布版本）」措辞；`STATUS.md` 更新 docs 建稿状态（`docs/intro/index.md`、`docs/dev-guide/`）并登记三条缺口（provider 无代码版本源、provider CHANGELOG 无 `[Unreleased]`、`src/cli` 无独立 README）；`tests/README.md` 重写为跨端验收 scope 入口并保留配置对照夹具说明；`src/cli/ROADMAP.md` 版本记录只指向 STATUS 不写现状。
