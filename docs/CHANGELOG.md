@@ -6,6 +6,7 @@
 
 ### Added
 
+- 2026-12-30：provider 当前段批次号改为 `v0.1.2-alpha.2`（`provider/v0.1.2-alpha.1` 已于 2026-12-19 发出，内容为旧只读接口与租户设计；已发 tag 不移动、不重打，同批接续下一号）。同步：`src/provider/TODO.md`（批次名、悬挂项标题与去向）、`docs/TODO.md`、`tests/TODO.md`（随 provider 批为 `v0.1.2-alpha.2`）、根 `TODO.md`（批次序列注明各端号）、`CONTRIBUTING.md`（接续递增说明与退出时点改为 `v0.1.2` 批）、`docs/dev-guide/cloud-native.md`。
 - 2026-12-30：TODO 改按**预发布版本**规划（用户定）——批次名即预发布版本号：`v0.1.2-alpha.1`（当前段）→ `v0.1.3-alpha.1` → `v0.1.4-alpha.1` → `v0.1.5-alpha.1` → `v0.2.0-rc.1`，tag 形如 `<scope>/v0.1.2-alpha.1`，同批迭代 `-alpha.2` 递增；正式版只在 ROADMAP（首个 `v0.2.0`）。同步改写：根 `TODO.md`、`CONTRIBUTING.md`（文档分工与版本与发布）、`docs/TODO.md`、`tests/TODO.md`、`src/{cli,provider,studio,site,lite}/TODO.md`、`docs/dev-guide/cloud-native.md`。
 - 2026-12-30：租户维度暂不做（用户定）——`v0.1` 控制面按单组织运行，不要求也不校验 `X-Qtcloud-Tenant`；租户隔离/多租户移出 v0.1，待验收后重排。身份与凭据、旧只读接口下线、旧静态令牌退出仍留 `v0.1.2`；失败码由「缺租户头 400 / 跨组织 403 / 无凭据 503 / 令牌不符 401」改为「无凭据 503 / 令牌不符 401」；跨端验收的租户矩阵改为凭据矩阵。同步改写：根 `ROADMAP.md`、`CONTRIBUTING.md`、`src/provider`、`src/cli`、`src/studio`、`src/lite`、`docs/TODO.md`、`docs/ROADMAP.md`、`docs/dev-guide/`（`index.md`、`scope-boundaries.md`、`cloud-native.md` 第 5 节）、`docs/intro/index.md`、`tests/ROADMAP.md`、`tests/TODO.md`。
 - 2026-12-30：Lite 规划定位收紧为**直接对话端**（用户定）：组织成员打开页面就与本组织的托管实例直接对话（多轮续聊、会话由控制面归档、失败直给），去掉实例列表管理、配额用量视图、验收台账、审计等管理功能；`src/lite/` 四件套、根 README/ROADMAP/CONTRIBUTING、`docs/README.md`、`docs/ROADMAP.md`、`docs/TODO.md`、`docs/dev-guide/`、`docs/intro/index.md` 与 `tests/` 规划同步改写；「成员使用」改名「成员对话使用指南」。
