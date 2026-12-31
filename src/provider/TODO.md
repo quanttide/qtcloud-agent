@@ -43,6 +43,8 @@ v0.1 还没定稿（逐批发预发布版本）、不承诺接口兼容（服务
   - 对应位置：`src/provider/CHANGELOG.md`、`src/provider/README.md`
   - 可跑验收：`cd src/provider && gofmt -l . && go vet ./... && go test ./... -count=1` 全绿；`git tag -l` 无新增。
 
+- 发布证据（2026-12-30 预发布）：tag `provider/v0.1.2-alpha.2` @ `53dcf94`；Deploy Provider run `52908354124` success（质量门禁 + 镜像构建推送）。应用发布已拆离基础设施：tag 不再执行 Terraform apply，FC 未换镜像，线上回读仍待（本项保持未勾）。
+
 ## 0.x 悬挂项（来自 provider/v0.1.2-alpha.1 未闭合）
 
 同批只有预发布 tag `provider/v0.1.2-alpha.1`（本批接续号 `v0.1.2-alpha.2`，已发 tag 不移动、不重打），未发正式版；旧规划项逐条列事实与去向：

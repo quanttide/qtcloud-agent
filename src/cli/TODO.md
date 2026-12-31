@@ -34,6 +34,8 @@ v0.1 还没定稿（逐批发预发布版本）：本地模式现有命令保持
   - 对应位置：`src/cli/CHANGELOG.md`
   - 可跑验收：`cd src/cli && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test` 全绿；`git diff --stat` 不含 `Cargo.toml` 版本字段。
 
+- 发布证据（2026-12-30 预发布）：tag `cli/v0.1.2-alpha.1` @ `e151dd4`；`release-cli` run `52908387352` success（GitHub Release 带 3 个平台二进制资产）；Cargo.toml 版本随发布流程改为 `0.1.2-alpha.1`。
+
 ### v0.1.3-alpha.1 范围与出口判据
 
 范围：远程模式对接口 provider 控制面查询面（`/runtimes`、`/tasks`、`/agents`、`/skills`、`/sessions`），按身份云 JWT 取凭据（v0.1 单组织运行，不要求租户头）；失败语义与服务端一致；不引入本地降级路径。
